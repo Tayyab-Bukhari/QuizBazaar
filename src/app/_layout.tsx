@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdsProvider } from '@/ads/AdsProvider';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
+import { ProfileProvider } from '@/auth/ProfileContext';
 import { CatalogProvider } from '@/game/CatalogContext';
 import { GameProvider } from '@/game/GameContext';
 
@@ -44,6 +45,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
+        <ProfileProvider>
         <GameProvider>
           <CatalogProvider>
             <AdsProvider>
@@ -53,6 +55,7 @@ export default function RootLayout() {
             </AdsProvider>
           </CatalogProvider>
         </GameProvider>
+        </ProfileProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

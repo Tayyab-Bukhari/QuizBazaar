@@ -1,17 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
+import { useProfile } from '@/auth/ProfileContext';
+import { Avatar } from '@/components/Avatar';
 import { Button, Card, CoinBadge, Screen } from '@/components/ui';
 import { DAILY_REWARD } from '@/game/constants';
 import { useGame } from '@/game/GameContext';
 import { formatCountdown } from '@/game/logic';
 import { spacing, useTheme } from '@/theme';
 
+function greeting(): string {
+  const h = new Date().getHours();
+  if (h < 5) return 'Good night';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export default function Home() {
   const router = useRouter();
   const theme = useTheme();
   const { state, dailyAvailableInMs, claimDaily } = useGame();
+  const { name, photo } = useProfile();
   const [, tick] = useState(0);
 
   // refresh the "come back in" label every minute
@@ -25,6 +36,18 @@ export default function Home() {
   return (
     <Screen>
       <View style={styles.top}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open profile"
+          onPress={() => router.push('/profile')}
+          style={styles.who}
+        >
+          <Avatar name={name} photo={photo} size={52} />
+          <View style={styles.flex}>
+            <Text style={{ color: theme.textMuted, fontSize: 13 }}>{greeting()} 👋</Text>
+            <Text numberOfLines={1} style={[styles.name, { color: theme.text }]}>{name}</Text>
+          </View>
+        </Pressable>
         <CoinBadge coins={state.coins} />
         <Button label="⚙️" variant="ghost" onPress={() => router.push('/settings')} style={styles.iconBtn} />
       </View>
@@ -54,7 +77,10 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  flex: { flex: 1 },
+  name: { fontSize: 18, fontWeight: '900' },
   iconBtn: { minHeight: 44, paddingHorizontal: 14 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   logo: { fontSize: 72 },

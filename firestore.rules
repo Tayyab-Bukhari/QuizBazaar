@@ -13,6 +13,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Profile photo (small data-URI avatar). Owner only; verified email required.
+    match /profiles/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['photoData', 'updatedAt'])
+        && (request.resource.data.photoData == null
+            || (request.resource.data.photoData is string && request.resource.data.photoData.size() <= 150000))
+        && request.resource.data.updatedAt is number;
+      allow delete: if false;
+    }
+
     function isOwner(uid) {
       return request.auth != null
         && request.auth.uid == uid

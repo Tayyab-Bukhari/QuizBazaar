@@ -40,7 +40,13 @@
           "userTrackingUsageDescription": "This identifier will be used to deliver more relevant ads to you."
         }
       ],
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "QuizBazaar needs access to your photos so you can choose a profile picture."
+        }
+      ]
     ],
     "scheme": "quizbazaar"
   }

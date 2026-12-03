@@ -1,7 +1,11 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/auth/AuthContext';
+import { useProfile } from '@/auth/ProfileContext';
+import { Avatar } from '@/components/Avatar';
 import { Header } from '@/components/Header';
+import { Input } from '@/components/Input';
 import { Button, Card, Screen } from '@/components/ui';
 import { useGame } from '@/game/GameContext';
 import { radius, spacing, useTheme } from '@/theme';
@@ -10,14 +14,56 @@ export default function Profile() {
   const theme = useTheme();
   const router = useRouter();
   const { user, logOut } = useAuth();
+  const { name, photo, hasCustomPhoto, updateName, changePhoto, removePhoto } = useProfile();
   const { state } = useGame();
 
-  const name = user?.displayName?.trim() || 'Player';
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
   const stars = Object.values(state.progress).reduce(
     (sum, p) => sum + (p?.stars.reduce((a, b) => a + (b ?? 0), 0) ?? 0),
     0,
   );
   const best = state.scores[0]?.score ?? 0;
+  const provider = user?.providerData.some((p) => p.providerId === 'google.com') ? 'Google account' : 'Email account';
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      Alert.alert('Something went wrong', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onAvatarPress = () => {
+    if (busy) return;
+    const buttons = [
+      { text: 'Choose from gallery', onPress: () => { void run(changePhoto); } },
+      ...(hasCustomPhoto ? [{ text: 'Remove photo', style: 'destructive' as const, onPress: () => { void run(removePhoto); } }] : []),
+      { text: 'Cancel', style: 'cancel' as const },
+    ];
+    Alert.alert('Profile photo', undefined, buttons);
+  };
+
+  const startEdit = () => { setDraft(name === 'Player' ? '' : name); setNameError(null); setEditing(true); };
+
+  const saveName = async () => {
+    setBusy(true);
+    setNameError(null);
+    try {
+      await updateName(draft);
+      setEditing(false);
+    } catch (e) {
+      setNameError(e instanceof Error ? e.message : 'Could not save name');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const confirmLogout = () =>
     Alert.alert('Log out?', 'Your progress is saved to your account.', [
@@ -28,20 +74,54 @@ export default function Profile() {
   return (
     <Screen>
       <Header title="Profile" showBack={false} />
-      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Card style={styles.top}>
-          <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
-            <Text style={[styles.avatarText, { color: theme.primaryText }]}>{name.charAt(0).toUpperCase()}</Text>
-          </View>
-          <Text style={[styles.name, { color: theme.text }]}>{name}</Text>
-          <Text style={{ color: theme.textMuted }}>{user?.email}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change profile photo"
+            onPress={onAvatarPress}
+            style={styles.avatarWrap}
+          >
+            <Avatar name={name} photo={photo} size={96} />
+            <View style={[styles.edit, { backgroundColor: theme.secondary, borderColor: theme.surface }]}>
+              <Text style={styles.editIcon}>{busy ? '…' : '✎'}</Text>
+            </View>
+          </Pressable>
+
+          {editing ? (
+            <View style={styles.editForm}>
+              <Input
+                label="Display name"
+                value={draft}
+                onChangeText={setDraft}
+                error={nameError}
+                autoFocus
+                maxLength={30}
+                returnKeyType="done"
+                onSubmitEditing={saveName}
+              />
+              <View style={styles.row}>
+                <Button label="Cancel" variant="ghost" onPress={() => setEditing(false)} disabled={busy} style={styles.flex} />
+                <Button label={busy ? 'Saving…' : 'Save'} onPress={saveName} disabled={busy} style={styles.flex} />
+              </View>
+            </View>
+          ) : (
+            <>
+              <Pressable accessibilityRole="button" accessibilityLabel="Edit name" onPress={startEdit} style={styles.nameRow}>
+                <Text style={[styles.name, { color: theme.text }]}>{name}</Text>
+                <Text style={{ color: theme.secondary, fontSize: 16 }}>✎</Text>
+              </Pressable>
+              <Text style={{ color: theme.textMuted }}>{user?.email}</Text>
+              <Text style={{ color: theme.textMuted, fontSize: 12 }}>{provider}</Text>
+            </>
+          )}
         </Card>
 
-        <View style={styles.stats}>
+        <View style={styles.row}>
           <Stat label="Coins" value={`🪙 ${state.coins}`} />
           <Stat label="Levels won" value={String(state.levelsCompleted)} />
         </View>
-        <View style={styles.stats}>
+        <View style={styles.row}>
           <Stat label="Stars" value={`⭐ ${stars}`} />
           <Stat label="Best score" value={String(best)} />
         </View>
@@ -66,9 +146,16 @@ function Stat({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   list: { gap: spacing.md, paddingBottom: spacing.lg },
   top: { alignItems: 'center', gap: 4 },
-  avatar: { width: 80, height: 80, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-  avatarText: { fontSize: 36, fontWeight: '900' },
+  avatarWrap: { marginBottom: spacing.sm },
+  edit: {
+    position: 'absolute', right: -2, bottom: -2, width: 32, height: 32, borderRadius: radius.pill,
+    borderWidth: 3, alignItems: 'center', justifyContent: 'center',
+  },
+  editIcon: { color: '#FFFFFF', fontWeight: '900' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { fontSize: 22, fontWeight: '900' },
-  stats: { flexDirection: 'row', gap: spacing.md },
+  editForm: { alignSelf: 'stretch', gap: spacing.sm },
+  row: { flexDirection: 'row', gap: spacing.md },
+  flex: { flex: 1 },
   stat: { flex: 1, gap: 4 },
 });
