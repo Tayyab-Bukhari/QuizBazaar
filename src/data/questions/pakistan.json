@@ -1,0 +1,244 @@
+[
+  {
+    "id": "pakistan-1",
+    "text": "What is the capital of Pakistan?",
+    "options": [
+      "Karachi",
+      "Islamabad",
+      "Lahore",
+      "Peshawar"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "pakistan-2",
+    "text": "Who is the founder of Pakistan?",
+    "options": [
+      "Muhammad Ali Jinnah",
+      "Allama Iqbal",
+      "Liaquat Ali Khan",
+      "Sir Syed Ahmad Khan"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "pakistan-3",
+    "text": "On which date is Pakistan's Independence Day?",
+    "options": [
+      "23 March",
+      "6 September",
+      "25 December",
+      "14 August"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "pakistan-4",
+    "text": "What is the national language of Pakistan?",
+    "options": [
+      "Punjabi",
+      "Sindhi",
+      "Urdu",
+      "Pashto"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "pakistan-5",
+    "text": "Which is the highest mountain in Pakistan?",
+    "options": [
+      "Nanga Parbat",
+      "K2",
+      "Rakaposhi",
+      "Tirich Mir"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "pakistan-6",
+    "text": "Which river is the longest in Pakistan?",
+    "options": [
+      "Indus",
+      "Jhelum",
+      "Ravi",
+      "Chenab"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "pakistan-7",
+    "text": "Who is the national poet of Pakistan?",
+    "options": [
+      "Faiz Ahmed Faiz",
+      "Ghalib",
+      "Ahmed Faraz",
+      "Allama Iqbal"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "pakistan-8",
+    "text": "Which is the largest province of Pakistan by area?",
+    "options": [
+      "Punjab",
+      "Sindh",
+      "Balochistan",
+      "Khyber Pakhtunkhwa"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "pakistan-9",
+    "text": "What is the national flower of Pakistan?",
+    "options": [
+      "Rose",
+      "Jasmine",
+      "Tulip",
+      "Lotus"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "pakistan-10",
+    "text": "Which is the most populous city of Pakistan?",
+    "options": [
+      "Karachi",
+      "Lahore",
+      "Faisalabad",
+      "Rawalpindi"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "pakistan-11",
+    "text": "What is the national animal of Pakistan?",
+    "options": [
+      "Snow leopard",
+      "Indus dolphin",
+      "Lion",
+      "Markhor"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "pakistan-12",
+    "text": "In which year was Pakistan created?",
+    "options": [
+      "1948",
+      "1956",
+      "1947",
+      "1971"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "pakistan-13",
+    "text": "What is Pakistan's currency?",
+    "options": [
+      "Taka",
+      "Pakistani Rupee",
+      "Dinar",
+      "Rial"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "pakistan-14",
+    "text": "Which city is known as the City of Gardens in Pakistan?",
+    "options": [
+      "Lahore",
+      "Multan",
+      "Quetta",
+      "Hyderabad"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "pakistan-15",
+    "text": "Which famous monument stands in Lahore?",
+    "options": [
+      "Faisal Mosque",
+      "Mazar-e-Quaid",
+      "Mohatta Palace",
+      "Badshahi Mosque"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "pakistan-16",
+    "text": "Where is Faisal Mosque located?",
+    "options": [
+      "Karachi",
+      "Lahore",
+      "Islamabad",
+      "Multan"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "pakistan-17",
+    "text": "Which sea lies south of Pakistan?",
+    "options": [
+      "Red Sea",
+      "Arabian Sea",
+      "Black Sea",
+      "Caspian Sea"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "pakistan-18",
+    "text": "Pakistan Resolution was passed in which year?",
+    "options": [
+      "1940",
+      "1930",
+      "1947",
+      "1935"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "pakistan-19",
+    "text": "What is the national tree of Pakistan?",
+    "options": [
+      "Neem",
+      "Banyan",
+      "Mango",
+      "Deodar"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "pakistan-20",
+    "text": "Which is the national game of Pakistan?",
+    "options": [
+      "Cricket",
+      "Squash",
+      "Field hockey",
+      "Kabaddi"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "pakistan-21",
+    "text": "What is the capital of Sindh province?",
+    "options": [
+      "Hyderabad",
+      "Karachi",
+      "Sukkur",
+      "Larkana"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "pakistan-22",
+    "text": "Which Pakistani won the Nobel Peace Prize in 2014?",
+    "options": [
+      "Malala Yousafzai",
+      "Abdus Salam",
+      "Benazir Bhutto",
+      "Edhi"
+    ],
+    "correctIndex": 0
+  }
+]

@@ -1,0 +1,244 @@
+[
+  {
+    "id": "movies-1",
+    "text": "Who directed the movie Titanic (1997)?",
+    "options": [
+      "Steven Spielberg",
+      "James Cameron",
+      "Christopher Nolan",
+      "Ridley Scott"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "movies-2",
+    "text": "Which film features a character named Simba?",
+    "options": [
+      "The Lion King",
+      "Madagascar",
+      "Jungle Book",
+      "Tarzan"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "movies-3",
+    "text": "Who played Iron Man in the Marvel films?",
+    "options": [
+      "Chris Evans",
+      "Chris Hemsworth",
+      "Mark Ruffalo",
+      "Robert Downey Jr."
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "movies-4",
+    "text": "Which studio made Toy Story?",
+    "options": [
+      "DreamWorks",
+      "Illumination",
+      "Pixar",
+      "Disney Classic"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "movies-5",
+    "text": "In Harry Potter, what is Harry's owl called?",
+    "options": [
+      "Errol",
+      "Hedwig",
+      "Scabbers",
+      "Crookshanks"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "movies-6",
+    "text": "Which movie has the line 'May the Force be with you'?",
+    "options": [
+      "Star Wars",
+      "Star Trek",
+      "Avatar",
+      "Alien"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "movies-7",
+    "text": "Who directed Inception?",
+    "options": [
+      "James Cameron",
+      "Quentin Tarantino",
+      "Martin Scorsese",
+      "Christopher Nolan"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "movies-8",
+    "text": "Which animated fish is searched for in Finding Nemo?",
+    "options": [
+      "Dory",
+      "Marlin",
+      "Nemo",
+      "Gill"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "movies-9",
+    "text": "Who plays Jack Sparrow?",
+    "options": [
+      "Orlando Bloom",
+      "Johnny Depp",
+      "Brad Pitt",
+      "Tom Cruise"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "movies-10",
+    "text": "Which Bollywood film features the dialogue 'Mogambo khush hua'?",
+    "options": [
+      "Mr. India",
+      "Sholay",
+      "Don",
+      "Karz"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "movies-11",
+    "text": "Which movie won Best Picture at the 2020 Oscars?",
+    "options": [
+      "1917",
+      "Joker",
+      "Ford v Ferrari",
+      "Parasite"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "movies-12",
+    "text": "Who voiced Woody in Toy Story?",
+    "options": [
+      "Tim Allen",
+      "Robin Williams",
+      "Tom Hanks",
+      "Billy Crystal"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "movies-13",
+    "text": "Which fictional country is Black Panther from?",
+    "options": [
+      "Genovia",
+      "Wakanda",
+      "Zamunda",
+      "Latveria"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "movies-14",
+    "text": "In Frozen, what is the snowman's name?",
+    "options": [
+      "Olaf",
+      "Sven",
+      "Kristoff",
+      "Hans"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "movies-15",
+    "text": "Which Pakistani film was released in 2022 and became a big hit: 'The Legend of ...'?",
+    "options": [
+      "Dhoom",
+      "Khuda Kay Liye",
+      "Bol",
+      "Maula Jatt"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "movies-16",
+    "text": "Who is the actor behind 'Shrek' voice?",
+    "options": [
+      "Eddie Murphy",
+      "Cameron Diaz",
+      "Mike Myers",
+      "Antonio Banderas"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "movies-17",
+    "text": "What is the name of the wizard school in Harry Potter?",
+    "options": [
+      "Beauxbatons",
+      "Hogwarts",
+      "Durmstrang",
+      "Ilvermorny"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "movies-18",
+    "text": "Which movie features a character named Neo?",
+    "options": [
+      "The Matrix",
+      "Blade Runner",
+      "Tron",
+      "Avatar"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "movies-19",
+    "text": "Which superhero is Bruce Wayne?",
+    "options": [
+      "Superman",
+      "Flash",
+      "Spider-Man",
+      "Batman"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "movies-20",
+    "text": "Which actor played the Joker in The Dark Knight?",
+    "options": [
+      "Joaquin Phoenix",
+      "Jared Leto",
+      "Heath Ledger",
+      "Jack Nicholson"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "movies-21",
+    "text": "Which animated movie features a rat chef?",
+    "options": [
+      "Cars",
+      "Ratatouille",
+      "Up",
+      "Coco"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "movies-22",
+    "text": "Which streaming company produced 'Stranger Things'?",
+    "options": [
+      "Netflix",
+      "Amazon",
+      "Hulu",
+      "Disney+"
+    ],
+    "correctIndex": 0
+  }
+]

@@ -1,0 +1,244 @@
+[
+  {
+    "id": "geography-1",
+    "text": "Which is the longest river in the world (commonly cited)?",
+    "options": [
+      "Amazon",
+      "Nile",
+      "Yangtze",
+      "Mississippi"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "geography-2",
+    "text": "What is the capital of Japan?",
+    "options": [
+      "Tokyo",
+      "Osaka",
+      "Kyoto",
+      "Seoul"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "geography-3",
+    "text": "Which is the largest country by area?",
+    "options": [
+      "Canada",
+      "China",
+      "USA",
+      "Russia"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "geography-4",
+    "text": "Which desert is the largest hot desert?",
+    "options": [
+      "Gobi",
+      "Kalahari",
+      "Sahara",
+      "Thar"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "geography-5",
+    "text": "What is the capital of Australia?",
+    "options": [
+      "Sydney",
+      "Canberra",
+      "Melbourne",
+      "Perth"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "geography-6",
+    "text": "Which country has the most people?",
+    "options": [
+      "India",
+      "China",
+      "USA",
+      "Indonesia"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "geography-7",
+    "text": "Mount Kilimanjaro is in which country?",
+    "options": [
+      "Kenya",
+      "Uganda",
+      "Ethiopia",
+      "Tanzania"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "geography-8",
+    "text": "What is the smallest country in the world?",
+    "options": [
+      "Monaco",
+      "Malta",
+      "Vatican City",
+      "San Marino"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "geography-9",
+    "text": "Which continent is Egypt in?",
+    "options": [
+      "Asia",
+      "Africa",
+      "Europe",
+      "South America"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "geography-10",
+    "text": "What is the capital of Canada?",
+    "options": [
+      "Ottawa",
+      "Toronto",
+      "Vancouver",
+      "Montreal"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "geography-11",
+    "text": "Which ocean lies between Africa and Australia?",
+    "options": [
+      "Atlantic Ocean",
+      "Arctic Ocean",
+      "Pacific Ocean",
+      "Indian Ocean"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "geography-12",
+    "text": "Which river flows through London?",
+    "options": [
+      "Seine",
+      "Danube",
+      "Thames",
+      "Rhine"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "geography-13",
+    "text": "What is the capital of Brazil?",
+    "options": [
+      "Rio de Janeiro",
+      "Brasília",
+      "São Paulo",
+      "Salvador"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "geography-14",
+    "text": "Which country is shaped like a boot?",
+    "options": [
+      "Italy",
+      "Spain",
+      "Greece",
+      "Portugal"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "geography-15",
+    "text": "Which is the largest island in the world?",
+    "options": [
+      "Madagascar",
+      "Borneo",
+      "New Guinea",
+      "Greenland"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "geography-16",
+    "text": "The Amazon rainforest is mostly in which country?",
+    "options": [
+      "Peru",
+      "Colombia",
+      "Brazil",
+      "Venezuela"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "geography-17",
+    "text": "Which strait separates Europe and Africa?",
+    "options": [
+      "Bosphorus",
+      "Strait of Gibraltar",
+      "Strait of Hormuz",
+      "Palk Strait"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "geography-18",
+    "text": "What is the capital of Saudi Arabia?",
+    "options": [
+      "Riyadh",
+      "Jeddah",
+      "Makkah",
+      "Dammam"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "geography-19",
+    "text": "Which is the deepest ocean trench?",
+    "options": [
+      "Java Trench",
+      "Puerto Rico Trench",
+      "Tonga Trench",
+      "Mariana Trench"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "geography-20",
+    "text": "Which country has the city of Istanbul?",
+    "options": [
+      "Greece",
+      "Egypt",
+      "Turkey",
+      "Iran"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "geography-21",
+    "text": "What is the capital of Germany?",
+    "options": [
+      "Munich",
+      "Berlin",
+      "Hamburg",
+      "Frankfurt"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "geography-22",
+    "text": "Which is the coldest continent?",
+    "options": [
+      "Antarctica",
+      "Asia",
+      "Europe",
+      "North America"
+    ],
+    "correctIndex": 0
+  }
+]

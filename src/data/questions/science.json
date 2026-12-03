@@ -1,0 +1,244 @@
+[
+  {
+    "id": "science-1",
+    "text": "What is the chemical symbol for gold?",
+    "options": [
+      "Ag",
+      "Au",
+      "Gd",
+      "Go"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "science-2",
+    "text": "What is the center of an atom called?",
+    "options": [
+      "Nucleus",
+      "Electron",
+      "Proton",
+      "Orbit"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "science-3",
+    "text": "What force keeps us on the ground?",
+    "options": [
+      "Magnetism",
+      "Friction",
+      "Inertia",
+      "Gravity"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "science-4",
+    "text": "How many bones does an adult human have?",
+    "options": [
+      "186",
+      "226",
+      "206",
+      "256"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "science-5",
+    "text": "What is the speed of light approx.?",
+    "options": [
+      "150,000 km/s",
+      "300,000 km/s",
+      "30,000 km/s",
+      "3,000 km/s"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "science-6",
+    "text": "Which vitamin do we get from sunlight?",
+    "options": [
+      "Vitamin D",
+      "Vitamin C",
+      "Vitamin A",
+      "Vitamin B12"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "science-7",
+    "text": "What is the chemical symbol for water?",
+    "options": [
+      "CO2",
+      "O2",
+      "HO",
+      "H2O"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "science-8",
+    "text": "What is the closest star to Earth?",
+    "options": [
+      "Proxima Centauri",
+      "Sirius",
+      "The Sun",
+      "Polaris"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "science-9",
+    "text": "Which blood cells fight infection?",
+    "options": [
+      "Red blood cells",
+      "White blood cells",
+      "Platelets",
+      "Plasma"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "science-10",
+    "text": "What gas do humans breathe in to live?",
+    "options": [
+      "Oxygen",
+      "Carbon dioxide",
+      "Helium",
+      "Argon"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "science-11",
+    "text": "What is the pH of pure water?",
+    "options": [
+      "0",
+      "14",
+      "1",
+      "7"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "science-12",
+    "text": "Which planet has the most prominent rings?",
+    "options": [
+      "Mars",
+      "Mercury",
+      "Saturn",
+      "Earth"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "science-13",
+    "text": "What is the powerhouse of the cell?",
+    "options": [
+      "Nucleus",
+      "Mitochondria",
+      "Ribosome",
+      "Golgi body"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "science-14",
+    "text": "Who proposed the theory of relativity?",
+    "options": [
+      "Albert Einstein",
+      "Isaac Newton",
+      "Nikola Tesla",
+      "Galileo"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "science-15",
+    "text": "What is the boiling point of water at sea level?",
+    "options": [
+      "90°C",
+      "120°C",
+      "80°C",
+      "100°C"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "science-16",
+    "text": "Which element has the atomic number 1?",
+    "options": [
+      "Helium",
+      "Oxygen",
+      "Hydrogen",
+      "Carbon"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "science-17",
+    "text": "What is the study of living things called?",
+    "options": [
+      "Geology",
+      "Biology",
+      "Chemistry",
+      "Physics"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "science-18",
+    "text": "Sound cannot travel through which of these?",
+    "options": [
+      "Vacuum",
+      "Water",
+      "Steel",
+      "Air"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "science-19",
+    "text": "What is the largest organ of the human body?",
+    "options": [
+      "Liver",
+      "Brain",
+      "Lungs",
+      "Skin"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "science-20",
+    "text": "Which scientist discovered gravity after an apple fell?",
+    "options": [
+      "Albert Einstein",
+      "Marie Curie",
+      "Isaac Newton",
+      "Darwin"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "science-21",
+    "text": "What type of energy does the Sun give?",
+    "options": [
+      "Nuclear waste",
+      "Solar energy",
+      "Wind energy",
+      "Tidal energy"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "science-22",
+    "text": "What is the chemical formula of table salt?",
+    "options": [
+      "NaCl",
+      "KCl",
+      "NaOH",
+      "HCl"
+    ],
+    "correctIndex": 0
+  }
+]

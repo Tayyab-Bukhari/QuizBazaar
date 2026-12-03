@@ -1,0 +1,244 @@
+[
+  {
+    "id": "islamic-1",
+    "text": "How many pillars of Islam are there?",
+    "options": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "islamic-2",
+    "text": "Which is the first month of the Islamic calendar?",
+    "options": [
+      "Muharram",
+      "Ramadan",
+      "Rajab",
+      "Safar"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "islamic-3",
+    "text": "In which city was Prophet Muhammad (PBUH) born?",
+    "options": [
+      "Madinah",
+      "Taif",
+      "Jerusalem",
+      "Makkah"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "islamic-4",
+    "text": "How many Surahs are in the Quran?",
+    "options": [
+      "110",
+      "120",
+      "114",
+      "99"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "islamic-5",
+    "text": "Which Surah is called the Opening of the Book?",
+    "options": [
+      "Al-Baqarah",
+      "Al-Fatiha",
+      "Al-Ikhlas",
+      "Yasin"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "islamic-6",
+    "text": "How many daily obligatory prayers are there?",
+    "options": [
+      "5",
+      "3",
+      "4",
+      "6"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "islamic-7",
+    "text": "Which month do Muslims fast in?",
+    "options": [
+      "Shawwal",
+      "Dhul Hijjah",
+      "Shaban",
+      "Ramadan"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "islamic-8",
+    "text": "What is the longest Surah of the Quran?",
+    "options": [
+      "Al-Imran",
+      "An-Nisa",
+      "Al-Baqarah",
+      "Al-Maidah"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "islamic-9",
+    "text": "Which angel brought revelation to the Prophets?",
+    "options": [
+      "Mikail",
+      "Jibreel (Gabriel)",
+      "Israfil",
+      "Azrael"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "islamic-10",
+    "text": "What is the name of the Prophet's migration to Madinah?",
+    "options": [
+      "Hijrah",
+      "Hajj",
+      "Umrah",
+      "Isra"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "islamic-11",
+    "text": "Which city holds the Prophet's Mosque (Masjid an-Nabawi)?",
+    "options": [
+      "Makkah",
+      "Cairo",
+      "Damascus",
+      "Madinah"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "islamic-12",
+    "text": "Who was the first Caliph of Islam?",
+    "options": [
+      "Umar (RA)",
+      "Uthman (RA)",
+      "Abu Bakr (RA)",
+      "Ali (RA)"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "islamic-13",
+    "text": "What is the name of the night of power?",
+    "options": [
+      "Laylat al-Miraj",
+      "Laylat al-Qadr",
+      "Shab-e-Barat",
+      "Eid night"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "islamic-14",
+    "text": "Which prophet built the Kaaba with his son Ismail?",
+    "options": [
+      "Ibrahim (AS)",
+      "Musa (AS)",
+      "Nuh (AS)",
+      "Isa (AS)"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "islamic-15",
+    "text": "Which Surah is one-third of the Quran in reward?",
+    "options": [
+      "Al-Falaq",
+      "An-Nas",
+      "Al-Kawthar",
+      "Al-Ikhlas"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "islamic-16",
+    "text": "What is the Islamic declaration of faith called?",
+    "options": [
+      "Salah",
+      "Zakat",
+      "Shahada",
+      "Sawm"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "islamic-17",
+    "text": "Which prophet was swallowed by a whale?",
+    "options": [
+      "Ayyub (AS)",
+      "Yunus (AS)",
+      "Yusuf (AS)",
+      "Dawud (AS)"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "islamic-18",
+    "text": "How many Rakats are in Fajr (fard)?",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "1"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "islamic-19",
+    "text": "What is the direction Muslims face when praying?",
+    "options": [
+      "Mihrab",
+      "Minbar",
+      "Sujood",
+      "Qibla"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "islamic-20",
+    "text": "Which festival marks the end of Ramadan?",
+    "options": [
+      "Eid al-Adha",
+      "Ashura",
+      "Eid al-Fitr",
+      "Mawlid"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "islamic-21",
+    "text": "Which prophet is known as Kaleemullah?",
+    "options": [
+      "Isa (AS)",
+      "Musa (AS)",
+      "Ibrahim (AS)",
+      "Adam (AS)"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "islamic-22",
+    "text": "In which cave did the first revelation come?",
+    "options": [
+      "Cave Hira",
+      "Cave Thawr",
+      "Cave Uhud",
+      "Cave Badr"
+    ],
+    "correctIndex": 0
+  }
+]
