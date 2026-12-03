@@ -3,17 +3,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useAds } from '@/ads/AdsProvider';
-import { useGame } from '@/game/GameContext';
+import { useAuth } from '@/auth/AuthContext';
 import { useTheme } from '@/theme';
 
 const MIN_SPLASH_MS = 1800;
 const MAX_WAIT_MS = 5000;
 
-/** Splash: waits for saved data + consent/ads init, shows the App Open ad once (cold start), then goes Home. */
+/** Splash: waits for the saved session + consent/ads init, shows the App Open ad once (cold start), then routes by auth state. */
 export default function Splash() {
   const router = useRouter();
   const theme = useTheme();
-  const { state } = useGame();
+  const { status } = useAuth();
   const { adsReady, adsSettled, appOpenStatus, showAppOpenIfAvailable } = useAds();
   const [minElapsed, setMinElapsed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
@@ -27,8 +27,11 @@ export default function Splash() {
   }, []);
 
   useEffect(() => {
-    if (left.current || !state.hydrated || !minElapsed) return;
-    const go = () => { left.current = true; router.replace('/home'); };
+    if (left.current || status === 'loading' || !minElapsed) return;
+    const go = () => {
+      left.current = true;
+      router.replace(status === 'verified' ? '/home' : status === 'unverified' ? '/verify-email' : '/login');
+    };
 
     if (timedOut || (adsSettled && !adsReady)) return go();       // no ads possible/available: never block
     if (!adsSettled) return;                                       // still gathering consent / initialising
@@ -43,7 +46,7 @@ export default function Splash() {
     }
     if (appOpenStatus === 'no-fill' || appOpenStatus === 'error' || appOpenStatus === 'closed') go();
     // 'idle' / 'loading' -> keep waiting until MAX_WAIT_MS
-  }, [state.hydrated, minElapsed, timedOut, adsSettled, adsReady, appOpenStatus, showAppOpenIfAvailable, router]);
+  }, [status, minElapsed, timedOut, adsSettled, adsReady, appOpenStatus, showAppOpenIfAvailable, router]);
 
   return (
     <View style={[styles.wrap, { backgroundColor: theme.primary }]}>

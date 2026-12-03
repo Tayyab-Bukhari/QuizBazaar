@@ -8,9 +8,8 @@ import { RewardedInterstitialPrompt } from '@/ads/RewardedInterstitialPrompt';
 import { useInterstitialGate } from '@/ads/useInterstitialGate';
 import { useRewardedAction } from '@/ads/useRewardedAction';
 import { Button, Card, CoinBadge, Screen, Stars } from '@/components/ui';
-import { LEVELS_PER_CATEGORY } from '@/game/constants';
+import { useCatalog } from '@/game/CatalogContext';
 import { useGame } from '@/game/GameContext';
-import { getCategory } from '@/game/questions';
 import { spacing, useTheme } from '@/theme';
 
 export default function Results() {
@@ -20,6 +19,7 @@ export default function Results() {
   const router = useRouter();
   const theme = useTheme();
   const { state, addCoins } = useGame();
+  const { getCategory, status } = useCatalog();
   const rewarded = useRewardedAction();
   const continueAfterInterstitial = useInterstitialGate();
   const [doubled, setDoubled] = useState(false);
@@ -30,10 +30,11 @@ export default function Results() {
   const level = Number(p.level);
   const stars = Number(p.stars);
   const coins = Number(p.coins);
+  if (status === 'loading') return <Screen><View /></Screen>;
   if (!cat || !Number.isInteger(level)) return <Redirect href="/home" />;
 
   const passed = stars > 0;
-  const hasNext = passed && level < LEVELS_PER_CATEGORY;
+  const hasNext = passed && level < cat.totalLevels;
   const goQuiz = (lvl: number) =>
     router.replace({ pathname: '/quiz', params: { category: cat.id, level: String(lvl) } });
 

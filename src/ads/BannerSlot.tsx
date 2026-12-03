@@ -9,14 +9,14 @@ import { useAds } from './AdsProvider';
  * Anchored adaptive banner. Collapses completely when ads aren't ready or the load fails.
  * Never render this on the Quiz screen.
  */
-export function BannerSlot() {
+export function BannerSlot({ inset = true }: { inset?: boolean } = {}) {
   const { adsReady } = useAds();
   const insets = useSafeAreaInsets();
   const [failed, setFailed] = useState(false);
 
   if (!adsReady || failed) return null;
   return (
-    <View style={[styles.wrap, { paddingBottom: insets.bottom }]}>
+    <View style={[styles.wrap, { paddingBottom: inset ? insets.bottom : 0 }]}>
       <BannerAd
         unitId={getAdUnitId('banner')}
         size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}

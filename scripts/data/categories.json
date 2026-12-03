@@ -1,0 +1,74 @@
+[
+  {
+    "id": "general-knowledge",
+    "name": "General Knowledge",
+    "icon": "🧠",
+    "color": "#F2762E",
+    "order": 1,
+    "totalLevels": 50,
+    "active": true
+  },
+  {
+    "id": "islamic-studies",
+    "name": "Islamic Studies",
+    "icon": "🕌",
+    "color": "#0F6E75",
+    "order": 2,
+    "totalLevels": 50,
+    "active": true
+  },
+  {
+    "id": "pakistan",
+    "name": "Pakistan",
+    "icon": "🇵🇰",
+    "color": "#2E9E5B",
+    "order": 3,
+    "totalLevels": 50,
+    "active": true
+  },
+  {
+    "id": "science",
+    "name": "Science",
+    "icon": "🔬",
+    "color": "#7B4FD8",
+    "order": 4,
+    "totalLevels": 50,
+    "active": true
+  },
+  {
+    "id": "cricket-sports",
+    "name": "Cricket & Sports",
+    "icon": "🏏",
+    "color": "#D6453D",
+    "order": 5,
+    "totalLevels": 50,
+    "active": true
+  },
+  {
+    "id": "geography",
+    "name": "Geography",
+    "icon": "🌍",
+    "color": "#2D7FD3",
+    "order": 6,
+    "totalLevels": 50,
+    "active": true
+  },
+  {
+    "id": "movies",
+    "name": "Movies & Entertainment",
+    "icon": "🎬",
+    "color": "#C2398F",
+    "order": 7,
+    "totalLevels": 50,
+    "active": true
+  },
+  {
+    "id": "math-puzzles",
+    "name": "Math Puzzles",
+    "icon": "➗",
+    "color": "#C98A00",
+    "order": 8,
+    "totalLevels": 50,
+    "active": true
+  }
+]

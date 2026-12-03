@@ -3,9 +3,9 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BannerSlot } from '@/ads/BannerSlot';
 import { Header } from '@/components/Header';
 import { Card, Screen, Stars } from '@/components/ui';
-import { LEVELS_PER_CATEGORY } from '@/game/constants';
+import { OfflineNotice, Skeleton } from '@/components/Feedback';
+import { useCatalog } from '@/game/CatalogContext';
 import { getProgress, useGame } from '@/game/GameContext';
-import { getCategory } from '@/game/questions';
 import { spacing, useTheme } from '@/theme';
 
 export default function Levels() {
@@ -13,16 +13,26 @@ export default function Levels() {
   const router = useRouter();
   const theme = useTheme();
   const { state } = useGame();
+  const { status, getCategory, reload } = useCatalog();
   const cat = getCategory(category ?? '');
+  if (status === 'loading') {
+    return (
+      <Screen>
+        <Header title="Levels" />
+        <View style={styles.list}>{[0, 1, 2].map((i) => <Skeleton key={i} height={80} radius={16} />)}</View>
+      </Screen>
+    );
+  }
+  if (status === 'error') return <Screen><Header title="Levels" /><OfflineNotice onRetry={reload} /></Screen>;
   if (!cat) return <Redirect href="/categories" />;
 
   const progress = getProgress(state, cat.id);
 
   return (
     <Screen bottom={<BannerSlot />}>
-      <Header title={`${cat.emoji} ${cat.name}`} />
+      <Header title={`${cat.icon} ${cat.name}`} />
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-        {Array.from({ length: LEVELS_PER_CATEGORY }, (_, i) => i + 1).map((level) => {
+        {Array.from({ length: cat.totalLevels }, (_, i) => i + 1).map((level) => {
           const locked = level > progress.unlocked;
           return (
             <Pressable

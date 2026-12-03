@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.quizbazaar.app"
+      "package": "com.quizbazaar.app",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,7 +39,8 @@
           "iosAppId": "ca-app-pub-3940256099942544~1458002511",
           "userTrackingUsageDescription": "This identifier will be used to deliver more relevant ads to you."
         }
-      ]
+      ],
+      "@react-native-google-signin/google-signin"
     ],
     "scheme": "quizbazaar"
   }

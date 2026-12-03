@@ -71,7 +71,7 @@ npx expo run:android      # or: npx expo run:ios (macOS)
 
 ## 🤝 Contributing
 
-Adding questions is the easiest way to help: each category is a JSON file in `src/data/questions/`, and every extra question adds variety to the levels. Run `npx tsc --noEmit` and `npx expo lint` before opening a PR.
+Adding questions is the easiest way to help: questions live in `scripts/data/questions.json` (uploaded to Firestore, see *Firebase setup*). Run `npx tsc --noEmit` and `npx expo lint` before opening a PR.
 
 ## 📄 License
 
@@ -99,6 +99,26 @@ npm start                  # then open the dev build
 ```
 Run `npx tsc --noEmit` and `npx expo lint` before committing.
 
+## Firebase setup
+
+Quiz content is stored in Cloud Firestore (Firebase JS SDK) and cached offline in AsyncStorage.
+
+1. **Create a project** at <https://console.firebase.google.com> (Analytics optional).
+2. **Register a Web app**: Project settings -> General -> *Your apps* -> `</>`. Copy the `firebaseConfig` values.
+3. **Fill in `.env`**: `cp .env.example .env` and set every `EXPO_PUBLIC_FIREBASE_*` value. Restart `npx expo start` after editing.
+4. **Create Firestore**: Build -> Firestore Database -> *Create database*, location **asia-south1** (Mumbai), production mode.
+5. **Publish the rules**: paste `firestore.rules` into Firestore -> Rules -> *Publish* (or `firebase deploy --only firestore:rules`).
+6. **Generate a service account key**: Project settings -> Service accounts -> *Generate new private key*. Save it as
+   `scripts/serviceAccountKey.json`. It is git-ignored - **never commit or share it**; it gives full database access.
+7. **Upload the questions**: `npm run upload:questions`
+
+Edit `scripts/data/*.json` and re-run the upload to change content: question ids are a hash of category + question text, so
+re-runs update in place. Each upload bumps `meta/config.questionsVersion`, which makes installed apps refresh their cache.
+Changing a question's *text* creates a new document (the old one stays; set `active: false` on it in the console).
+
+Data model: `categories/{slug}` (name, icon, color, order, totalLevels, active), `questions/{id}` (categoryId, level, question,
+options[4], correctIndex, explanation?, difficulty, active), `meta/config` (questionsVersion).
+
 ## Project layout
 ```
 app.json             Expo config + AdMob config plugin (app IDs, iOS tracking text)
@@ -106,13 +126,15 @@ src/app/             Expo Router screens (splash, home, categories, levels/[cate
 src/ads/             adUnits, adFrequency, AdsProvider (UMP consent -> init), BannerSlot, NativeAdCard,
                      useRewardedAction, useInterstitialGate, RewardedInterstitialPrompt
 src/game/            pure logic (logic.ts), constants, GameContext (AsyncStorage persisted), useQuizSession
-src/data/questions/  8 categories x 22 questions (JSON)
+src/firebase/        Firebase init (config.ts)
+src/services/        questionService (Firestore fetch + AsyncStorage cache)
+scripts/             uploadQuestions.js + data/ (categories.json, questions.json) - Admin SDK seeding
+firestore.rules      public read, no client writes
 src/components/      UI kit + Header
 src/theme/           light/dark palette
 ```
-Game rules: 10 questions/level, 15s each, 3 lives, +10 coins per correct (streak bonus from 3 in a row), 5 levels per
-category unlocked in sequence, 1-3 stars (>=6 correct and a life left to pass), daily reward every 24h.
-Each level uses a different window of the category's pool, so adding questions to a JSON file adds variety.
+Game rules: 10 questions/level, 15s each, 3 lives, +10 coins per correct (streak bonus from 3 in a row), levels per
+category (`totalLevels` in Firestore) unlocked in sequence, 1-3 stars (>=6 correct and a life left to pass), daily reward every 24h.
 Tunables are in `src/game/constants.ts`.
 
 ## Ad placements
@@ -149,3 +171,22 @@ Consent flow (`AdsProvider`): Android/iOS -> (iOS ATT prompt) -> `AdsConsent.gat
 - [ ] Native ads clearly labelled "Ad", not mistaken for content; banners not placed over buttons / near accidental-tap zones.
 - [ ] No incentivising clicks on ads; no ad-blocking UI or fake close buttons.
 - [ ] If the app targets children, set `tagForChildDirectedTreatment` / `tagForUnderAgeOfConsent` and a suitable max ad content rating.
+
+
+## Authentication & per-user progress
+Email + password accounts with Firebase Auth (`src/auth/`, screens in `src/app/(auth)/`): **Log in, Sign up, Forgot password, Verify email**.
+
+- **Sign up** creates the account, stores the display name and sends Firebase's verification email. The app stays on the *Verify email* screen
+  until the link is opened (it polls every 4 s and also has an "I've verified" button and a 60 s resend cooldown). Unverified users cannot reach the game or Firestore.
+- **Log in** works only for verified emails; an unverified login is sent back to the verification screen.
+- **Forgot password** sends Firebase's reset email (the reply is the same whether or not the account exists, to avoid leaking which emails are registered).
+- Sessions persist across launches (AsyncStorage persistence). **Settings -> Log out** ends the session.
+- **Progress** (coins, levels, stars, scores, daily reward, settings) is cached on-device per user and synced to Firestore `users/{uid}`
+  (debounced, flushed when the app backgrounds, retried when offline). On login the newer of local/remote (`updatedAt`) wins.
+
+One-time Firebase setup:
+1. Console -> Authentication -> Sign-in method -> enable **Email/Password**.
+2. Console -> Authentication -> Templates: customise the verification and password-reset emails (sender name, language).
+3. Deploy the rules: `firebase deploy --only firestore:rules` (file: `firestore.rules`; adds `users/{uid}` owner-only access that requires a verified email).
+
+Note: Firebase's built-in verification is a **link**, not a typed code. A numeric code needs a backend (Cloud Functions + an email provider).

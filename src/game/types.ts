@@ -1,19 +1,25 @@
-export type CategoryId =
-  | 'general' | 'islamic' | 'pakistan' | 'science'
-  | 'sports' | 'geography' | 'movies' | 'math';
+/** Firestore category doc id (slug), e.g. "islamic-studies". */
+export type CategoryId = string;
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export interface Question {
   id: string;
   text: string;
+  /** Always exactly 4 options. */
   options: string[];
   correctIndex: number;
+  explanation?: string;
+  difficulty?: Difficulty;
 }
 
 export interface Category {
   id: CategoryId;
   name: string;
-  emoji: string;
+  icon: string;
   color: string;
+  order: number;
+  totalLevels: number;
 }
 
 export interface CategoryProgress {
@@ -39,6 +45,8 @@ export interface GameState {
   levelsCompleted: number;
   lastDailyClaim: number | null;
   soundOn: boolean;
+  /** Epoch ms of the last change; used to pick the newer copy when syncing with Firestore. */
+  updatedAt: number;
 }
 
 /** What gets saved (everything except `hydrated`). */

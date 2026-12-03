@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,12 +11,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useRewardedAction } from '@/ads/useRewardedAction';
 import { Header } from '@/components/Header';
+import { OfflineNotice, Skeleton } from '@/components/Feedback';
 import { Button, Card, CoinBadge, Screen } from '@/components/ui';
 import { HINT_COST, LIVES_PER_LEVEL, SECONDS_PER_QUESTION } from '@/game/constants';
 import { useGame } from '@/game/GameContext';
-import { buildLevelQuestions } from '@/game/logic';
-import { getCategory, isCategoryId, QUESTION_BANK } from '@/game/questions';
-import type { CategoryId } from '@/game/types';
+import { useCatalog } from '@/game/CatalogContext';
+import type { Category, Question } from '@/game/types';
+import { getQuestions } from '@/services/questionService';
 import { useQuizSession } from '@/game/useQuizSession';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -27,21 +28,55 @@ export default function Quiz() {
   const params = useLocalSearchParams<{ category: string; level: string }>();
   const category = params.category ?? '';
   const level = Number(params.level);
-  if (!isCategoryId(category) || !Number.isInteger(level) || level < 1) return <Redirect href="/categories" />;
-  return <QuizBody category={category} level={level} />;
+  const { status, getCategory, reload } = useCatalog();
+  const cat = getCategory(category);
+  const valid = Number.isInteger(level) && level >= 1;
+  const [attempt, setAttempt] = useState(0);
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!cat || !valid || level > cat.totalLevels) return;
+    let alive = true;
+    getQuestions(cat.id, level).then(
+      (q) => { if (alive) setQuestions(q); },
+      () => { if (alive) setFailed(true); },
+    );
+    return () => { alive = false; };
+  }, [cat, level, valid, attempt]);
+
+  const retry = useCallback(() => {
+    if (status === 'error') reload();
+    setFailed(false);
+    setQuestions(null);
+    setAttempt((n) => n + 1);
+  }, [status, reload]);
+
+  if (status === 'error' || failed) {
+    return <Screen><Header title="Quiz" /><OfflineNotice onRetry={retry} /></Screen>;
+  }
+  if (status === 'ready' && (!cat || !valid || level > cat.totalLevels)) return <Redirect href="/categories" />;
+  if (!cat || !questions) {
+    return (
+      <Screen>
+        <Header title="Loading…" />
+        <Skeleton height={10} radius={5} />
+        <Skeleton height={110} radius={16} style={{ marginTop: spacing.lg }} />
+        <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} height={54} radius={radius.md} />)}
+        </View>
+      </Screen>
+    );
+  }
+  return <QuizBody cat={cat} level={level} questions={questions} />;
 }
 
-function QuizBody({ category, level }: { category: CategoryId; level: number }) {
+function QuizBody({ cat, level, questions }: { cat: Category; level: number; questions: Question[] }) {
   const router = useRouter();
   const theme = useTheme();
   const { state: game, addCoins, spendCoins, completeLevel } = useGame();
-  const cat = getCategory(category)!;
   const rewarded = useRewardedAction();
 
-  const questions = useMemo(
-    () => buildLevelQuestions(QUESTION_BANK[cat.id], level),
-    [cat.id, level],
-  );
   const session = useQuizSession({ questions, paused: rewarded.showing, onCoins: addCoins });
   const { state: s, question } = session;
 
