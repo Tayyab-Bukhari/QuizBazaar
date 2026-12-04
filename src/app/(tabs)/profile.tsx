@@ -7,6 +7,7 @@ import { Avatar } from '@/components/Avatar';
 import { Header } from '@/components/Header';
 import { Icon3D } from '@/components/Icon3D';
 import { ACHIEVEMENTS } from '@/game/achievements';
+import { ThemePicker } from '@/components/ThemePicker';
 import { Input } from '@/components/Input';
 import { Button, Card, Screen } from '@/components/ui';
 import { useGame } from '@/game/GameContext';
@@ -144,6 +145,8 @@ export default function Profile() {
             );
           })}
         </View>
+
+        <ThemePicker />
 
         <Button label="⚙️  Settings" variant="secondary" onPress={() => router.push('/settings')} />
         <Button label="Log out" variant="ghost" onPress={confirmLogout} />

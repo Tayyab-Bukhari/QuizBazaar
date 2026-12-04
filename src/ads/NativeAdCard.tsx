@@ -1,4 +1,5 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import {
   NativeAdView,
   NativeAsset,
@@ -19,9 +20,12 @@ interface Props {
 export function NativeAdCard({ variant }: Props) {
   const theme = useTheme();
   const { adsReady } = useAds();
+  // Tab screens stay mounted when you leave them; unmounting the native view on blur also removes
+  // the AdMob validator popup (a native overlay shown for test ads) that would otherwise linger.
+  const focused = useIsFocused();
   const result = useNativeAd({ adUnitId: getAdUnitId('native'), autoLoad: adsReady });
 
-  if (result.status !== 'loaded') return null; // idle / loading / no-fill / error: hide, never block
+  if (!focused || result.status !== 'loaded') return null; // idle / loading / no-fill / error: hide, never block
   const ad = result.nativeAd;
   const isCard = variant === 'card';
 

@@ -8,7 +8,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.quizbazaar.app"
+      "bundleIdentifier": "com.quizbazaar.app",
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "adaptiveIcon": {
@@ -40,7 +41,12 @@
           "userTrackingUsageDescription": "This identifier will be used to deliver more relevant ads to you."
         }
       ],
-      "@react-native-google-signin/google-signin",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.616436829917-au75lcm6gbjp7copu6b8vktbh2obhkt7"
+        }
+      ],
       [
         "expo-image-picker",
         {

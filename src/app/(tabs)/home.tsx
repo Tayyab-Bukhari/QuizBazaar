@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 import { useProfile } from '@/auth/ProfileContext';
 import { Avatar } from '@/components/Avatar';
 import { Icon3D, type Icon3DName } from '@/components/Icon3D';
 import { Floating, Pulse } from '@/components/Motion';
+import { TapOwl } from '@/components/TapOwl';
+import { RewardDialog } from '@/components/RewardDialog';
 import { Button, Card, CoinBadge, Screen } from '@/components/ui';
 import { ACHIEVEMENTS, totalStars } from '@/game/achievements';
 import { DAILY_REWARD } from '@/game/constants';
@@ -28,6 +30,17 @@ export default function Home() {
   const { state, dailyAvailableInMs, claimDaily } = useGame();
   const { name, photo } = useProfile();
   const [, tick] = useState(0);
+  const [rewardOpen, setRewardOpen] = useState(false);
+  const [speech, setSpeech] = useState<string | null>(null);
+  const speechTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // show the owl's reply, then go back to the default greeting after a moment
+  const say = useCallback((text: string) => {
+    setSpeech(text);
+    if (speechTimer.current) clearTimeout(speechTimer.current);
+    speechTimer.current = setTimeout(() => setSpeech(null), 2500);
+  }, []);
+  useEffect(() => () => { if (speechTimer.current) clearTimeout(speechTimer.current); }, []);
   const [fact] = useState(() => FUN_FACTS[Math.floor(Math.random() * FUN_FACTS.length)]);
 
   // refresh the "come back in" label every minute
@@ -51,19 +64,22 @@ export default function Home() {
           </View>
         </Pressable>
         <CoinBadge coins={state.coins} />
-        <Button label="⚙️" variant="ghost" onPress={() => router.push('/settings')} style={styles.iconBtn} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Mascot + speech bubble */}
         <Animated.View entering={FadeInUp} style={styles.hero}>
-          <Floating amplitude={10}>
-            <Icon3D name="owl" size={130} label="Quizzy the owl" />
-          </Floating>
+          <TapOwl size={130} onSay={say} />
           <View style={[styles.bubble, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={[styles.tail, { backgroundColor: theme.surface, borderColor: theme.border }]} />
-            <Text style={[styles.bubbleTitle, { color: theme.text }]}>Hi {firstName}! I&apos;m Quizzy 🦉</Text>
-            <Text style={{ color: theme.textMuted }}>Ready to test your brain and win coins?</Text>
+            {speech ? (
+              <Text style={[styles.bubbleTitle, { color: theme.text }]}>{speech}</Text>
+            ) : (
+              <>
+                <Text style={[styles.bubbleTitle, { color: theme.text }]}>Hi {firstName}! I&apos;m Quizzy 🦉</Text>
+                <Text style={{ color: theme.textMuted }}>Ready to test your brain and win coins? Tap me!</Text>
+              </>
+            )}
           </View>
         </Animated.View>
 
@@ -92,7 +108,7 @@ export default function Home() {
               <Button
                 label={wait === 0 ? `Claim ${DAILY_REWARD} 🪙` : 'Come back later'}
                 disabled={wait > 0}
-                onPress={() => { if (claimDaily()) Alert.alert('Yay! 🎉', `You got ${DAILY_REWARD} coins`); }}
+                onPress={() => { if (claimDaily()) setRewardOpen(true); }}
                 style={styles.claim}
               />
             </View>
@@ -110,6 +126,7 @@ export default function Home() {
           </Card>
         </Animated.View>
       </ScrollView>
+      <RewardDialog visible={rewardOpen} coins={DAILY_REWARD} onClose={() => setRewardOpen(false)} />
     </Screen>
   );
 }
@@ -132,7 +149,6 @@ const styles = StyleSheet.create({
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
   name: { fontSize: 18, fontWeight: '900' },
-  iconBtn: { minHeight: 44, paddingHorizontal: 14 },
   scroll: { gap: spacing.md, paddingVertical: spacing.md },
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   bubble: { flex: 1, borderRadius: radius.lg, borderWidth: 2, padding: spacing.md, gap: 2 },

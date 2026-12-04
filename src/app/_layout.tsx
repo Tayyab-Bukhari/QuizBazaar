@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ProfileProvider } from '@/auth/ProfileContext';
 import { CatalogProvider } from '@/game/CatalogContext';
 import { GameProvider } from '@/game/GameContext';
+import { ThemeProvider, useThemeChoice } from '@/theme';
 
 /**
  * Keeps the user on the right side of the login wall:
@@ -41,15 +42,21 @@ function AuthGate() {
   return null;
 }
 
+function ThemedStatusBar() {
+  const { dark } = useThemeChoice();
+  return <StatusBar style={dark ? 'light' : 'dark'} />;
+}
+
 export default function RootLayout() {
   return (
+    <ThemeProvider>
     <SafeAreaProvider>
       <AuthProvider>
         <ProfileProvider>
         <GameProvider>
           <CatalogProvider>
             <AdsProvider>
-              <StatusBar style="auto" />
+              <ThemedStatusBar />
               <AuthGate />
               <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
             </AdsProvider>
@@ -58,5 +65,6 @@ export default function RootLayout() {
         </ProfileProvider>
       </AuthProvider>
     </SafeAreaProvider>
+    </ThemeProvider>
   );
 }

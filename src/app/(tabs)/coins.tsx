@@ -1,8 +1,10 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRewardedAction } from '@/ads/useRewardedAction';
 import { Header } from '@/components/Header';
 import { Icon3D } from '@/components/Icon3D';
 import { Floating } from '@/components/Motion';
+import { RewardDialog } from '@/components/RewardDialog';
 import { Button, Card, Screen } from '@/components/ui';
 import { DAILY_REWARD, HINT_COST, REWARDED_COINS } from '@/game/constants';
 import { useGame } from '@/game/GameContext';
@@ -14,6 +16,7 @@ export default function Coins() {
   const { state, addCoins, claimDaily, dailyAvailableInMs } = useGame();
   const rewarded = useRewardedAction();
   const wait = dailyAvailableInMs();
+  const [rewardOpen, setRewardOpen] = useState(false);
 
   return (
     <Screen>
@@ -35,7 +38,7 @@ export default function Coins() {
           <Button
             label={wait === 0 ? `Claim ${DAILY_REWARD} 🪙` : 'Come back later'}
             disabled={wait > 0}
-            onPress={() => { if (claimDaily()) Alert.alert('Reward claimed', `+${DAILY_REWARD} coins`); }}
+            onPress={() => { if (claimDaily()) setRewardOpen(true); }}
           />
         </Card>
 
@@ -59,6 +62,7 @@ export default function Coins() {
           <Line text="Skip question" value={`-${HINT_COST.skip} 🪙`} />
         </Card>
       </ScrollView>
+      <RewardDialog visible={rewardOpen} coins={DAILY_REWARD} onClose={() => setRewardOpen(false)} />
     </Screen>
   );
 }

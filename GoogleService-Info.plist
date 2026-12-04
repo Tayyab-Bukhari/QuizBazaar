@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>616436829917-au75lcm6gbjp7copu6b8vktbh2obhkt7.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.616436829917-au75lcm6gbjp7copu6b8vktbh2obhkt7</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>616436829917-1cc6pkiiaiari1i5jh1ns34dkqduc1nl.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyBc9AMHFmHe0ENYA9-NPmcbFj0C-VhMwrs</string>
+	<key>GCM_SENDER_ID</key>
+	<string>616436829917</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.quizbazaar.app</string>
+	<key>PROJECT_ID</key>
+	<string>quizbazaar-24d99</string>
+	<key>STORAGE_BUCKET</key>
+	<string>quizbazaar-24d99.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:616436829917:ios:44a44f2bc6566f5eb59534</string>
+</dict>
+</plist>

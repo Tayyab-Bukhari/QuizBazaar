@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, View, StyleSheet } from 'react-native';
+import { Image, Text, View, StyleSheet } from 'react-native';
 import { authErrorMessage } from '@/auth/errors';
 import { useAuth } from '@/auth/AuthContext';
 import { Button } from '@/components/ui';
@@ -31,7 +31,10 @@ export function GoogleButton({ onError, disabled }: { onError: (message: string 
         <Text style={{ color: theme.textMuted }}>or</Text>
         <View style={[styles.line, { backgroundColor: theme.border }]} />
       </View>
-      <Button label={busy ? 'Opening Google…' : 'G  Continue with Google'} variant="ghost" onPress={press} disabled={busy || disabled} />
+      <View>
+        <Button label={busy ? 'Opening Google…' : 'Continue with Google'} variant="ghost" onPress={press} disabled={busy || disabled} />
+        <Image source={require('../../assets/google-g.png')} style={styles.logo} pointerEvents="none" accessible={false} />
+      </View>
     </View>
   );
 }
@@ -40,4 +43,5 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   divider: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   line: { flex: 1, height: 1 },
+  logo: { position: 'absolute', left: 22, top: 15, width: 24, height: 24 },
 });
