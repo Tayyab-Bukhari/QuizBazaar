@@ -58,7 +58,7 @@ export default function Settings() {
       <Card style={styles.about}>
         <Text style={[styles.label, { color: theme.text }]}>About</Text>
         <Text style={{ color: theme.textMuted }}>
-          QuizBazaar v1.0.0{'\n'}Progress is stored on this device only. Ads are provided by Google AdMob.
+          QuizBazaar v1.0.0{'\n'}Progress is saved to your account so you can pick up on any device. Ads are provided by Google AdMob.
         </Text>
       </Card>
     </Screen>
