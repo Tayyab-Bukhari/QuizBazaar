@@ -5,6 +5,8 @@ import { useAuth } from '@/auth/AuthContext';
 import { useProfile } from '@/auth/ProfileContext';
 import { Avatar } from '@/components/Avatar';
 import { Header } from '@/components/Header';
+import { Icon3D } from '@/components/Icon3D';
+import { ACHIEVEMENTS } from '@/game/achievements';
 import { Input } from '@/components/Input';
 import { Button, Card, Screen } from '@/components/ui';
 import { useGame } from '@/game/GameContext';
@@ -126,6 +128,23 @@ export default function Profile() {
           <Stat label="Best score" value={String(best)} />
         </View>
 
+        <Text style={[styles.section, { color: theme.text }]}>My badges</Text>
+        <View style={styles.badges}>
+          {ACHIEVEMENTS.map((a) => {
+            const got = a.unlocked(state);
+            return (
+              <View key={a.id} style={[styles.badge, { backgroundColor: theme.surface, borderColor: got ? theme.gold : theme.border }]} accessibilityLabel={`${a.title}: ${got ? 'earned' : 'locked'}. ${a.description}`}>
+                <View>
+                  <Icon3D name={a.icon} size={52} style={{ opacity: got ? 1 : 0.25 }} />
+                  {!got ? <View style={styles.lockOverlay}><Icon3D name="lock" size={24} /></View> : null}
+                </View>
+                <Text numberOfLines={1} style={{ color: theme.text, fontWeight: '800', fontSize: 12 }}>{a.title}</Text>
+                <Text numberOfLines={2} style={{ color: theme.textMuted, fontSize: 10, textAlign: 'center' }}>{a.description}</Text>
+              </View>
+            );
+          })}
+        </View>
+
         <Button label="⚙️  Settings" variant="secondary" onPress={() => router.push('/settings')} />
         <Button label="Log out" variant="ghost" onPress={confirmLogout} />
       </ScrollView>
@@ -158,4 +177,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md },
   flex: { flex: 1 },
   stat: { flex: 1, gap: 4 },
+  section: { fontSize: 20, fontWeight: '900' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  badge: { width: '31.5%', alignItems: 'center', gap: 2, borderRadius: radius.md, borderWidth: 2, borderBottomWidth: 4, paddingVertical: spacing.sm, paddingHorizontal: 4 },
+  lockOverlay: { position: 'absolute', right: -4, bottom: -4 },
 });

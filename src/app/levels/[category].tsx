@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { BannerSlot } from '@/ads/BannerSlot';
 import { Header } from '@/components/Header';
+import { Icon3D } from '@/components/Icon3D';
 import { Card, Screen, Stars } from '@/components/ui';
 import { OfflineNotice, Skeleton } from '@/components/Feedback';
 import { useCatalog } from '@/game/CatalogContext';
@@ -46,13 +47,13 @@ export default function Levels() {
             >
               <Card style={[styles.level, locked && { opacity: 0.55 }]}>
                 <View style={[styles.badge, { backgroundColor: locked ? theme.border : cat.color }]}>
-                  <Text style={styles.badgeText}>{locked ? '🔒' : level}</Text>
+                  {locked ? <Icon3D name="lock" size={34} /> : <Text style={styles.badgeText}>{level}</Text>}
                 </View>
                 <View style={styles.flex}>
                   <Text style={[styles.name, { color: theme.text }]}>Level {level}</Text>
                   <Text style={{ color: theme.textMuted }}>{locked ? 'Complete the previous level' : '10 questions · 3 lives'}</Text>
                 </View>
-                <Stars count={progress.stars[level - 1] ?? 0} />
+                <Stars count={progress.stars[level - 1] ?? 0} size={22} />
               </Card>
             </Pressable>
           );

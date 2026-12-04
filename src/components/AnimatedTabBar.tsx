@@ -4,15 +4,16 @@ import * as Haptics from 'expo-haptics';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { BannerSlot } from '@/ads/BannerSlot';
+import { Icon3D, type Icon3DName } from '@/components/Icon3D';
 import { useGame } from '@/game/GameContext';
 import { radius, spacing, useTheme } from '@/theme';
 
-const TABS: Record<string, { icon: string; label: string }> = {
-  home: { icon: '🏠', label: 'Home' },
-  categories: { icon: '🎮', label: 'Play' },
-  coins: { icon: '🪙', label: 'Coins' },
-  leaderboard: { icon: '🏆', label: 'Ranks' },
-  profile: { icon: '👤', label: 'Profile' },
+const TABS: Record<string, { icon: Icon3DName; label: string }> = {
+  home: { icon: 'house', label: 'Home' },
+  categories: { icon: 'gamepad', label: 'Play' },
+  coins: { icon: 'coin', label: 'Coins' },
+  leaderboard: { icon: 'trophy', label: 'Ranks' },
+  profile: { icon: 'profile', label: 'Profile' },
 };
 
 /**
@@ -53,7 +54,7 @@ export function AnimatedTabBar({ state, descriptors, emitter, navigateToTab, ins
           ) : null}
           {state.routes.map((route, index) => {
             const focused = index === state.index;
-            const meta = TABS[route.name] ?? { icon: '•', label: route.name };
+            const meta = TABS[route.name] ?? { icon: 'star' as Icon3DName, label: route.name };
             const badge = route.name === 'coins' ? game.coins : null;
             return (
               <TabItem
@@ -82,7 +83,7 @@ export function AnimatedTabBar({ state, descriptors, emitter, navigateToTab, ins
 function TabItem({
   icon, label, badge, focused, onPress, accessibilityLabel,
 }: {
-  icon: string; label: string; badge: number | null; focused: boolean; onPress: () => void; accessibilityLabel: string;
+  icon: Icon3DName; label: string; badge: number | null; focused: boolean; onPress: () => void; accessibilityLabel: string;
 }) {
   const theme = useTheme();
   const scale = useSharedValue(1);
@@ -100,7 +101,9 @@ function TabItem({
       onPress={onPress}
       style={styles.item}
     >
-      <Animated.Text style={[styles.icon, iconStyle]}>{icon}</Animated.Text>
+      <Animated.View style={iconStyle}>
+        <Icon3D name={icon} size={30} />
+      </Animated.View>
       <Text style={[styles.label, { color: focused ? theme.primary : theme.textMuted, fontWeight: focused ? '900' : '700' }]}>
         {label}
       </Text>
@@ -114,7 +117,7 @@ function TabItem({
 }
 
 const styles = StyleSheet.create({
-  gap: { height: spacing.md },
+  gap: { height: spacing.sm + 4 },
   bar: {
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
@@ -126,7 +129,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   pill: { position: 'absolute', top: 0, bottom: 0, borderRadius: radius.md },
   item: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  icon: { fontSize: 22 },
   label: { fontSize: 11 },
   badge: { position: 'absolute', top: 2, right: '14%', borderRadius: 8, paddingHorizontal: 5, minWidth: 16, alignItems: 'center' },
   badgeText: { fontSize: 9, fontWeight: '900', color: '#2B1B0E' },

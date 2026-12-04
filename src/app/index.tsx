@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useAds } from '@/ads/AdsProvider';
 import { useAuth } from '@/auth/AuthContext';
+import { Logo } from '@/components/Logo';
 import { useTheme } from '@/theme';
 
 const MIN_SPLASH_MS = 1800;
@@ -50,7 +51,9 @@ export default function Splash() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: theme.primary }]}>
-      <Animated.Text entering={ZoomIn.springify()} style={styles.emoji}>🛍️</Animated.Text>
+      <Animated.View entering={ZoomIn.springify()}>
+        <Logo size={170} />
+      </Animated.View>
       <Animated.View entering={FadeInDown.delay(250)}>
         <Text style={[styles.title, { color: theme.primaryText }]}>QuizBazaar</Text>
         <Text style={[styles.sub, { color: theme.primaryText }]}>Trivia for everyone</Text>
@@ -61,7 +64,6 @@ export default function Splash() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 88 },
   title: { fontSize: 40, fontWeight: '900', textAlign: 'center' },
   sub: { fontSize: 16, textAlign: 'center', opacity: 0.9 },
 });

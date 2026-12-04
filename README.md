@@ -2,7 +2,7 @@
 
 <img src="docs/banner.png" alt="QuizBazaar - Answer fast. Earn coins. Climb up." width="100%" />
 
-# 🛍️ QuizBazaar
+# QuizBazaar
 
 **A fast, colourful trivia game for everyone - answer against the clock, earn coins, unlock levels.**
 
@@ -190,3 +190,9 @@ One-time Firebase setup:
 3. Deploy the rules: `firebase deploy --only firestore:rules` (file: `firestore.rules`; adds `users/{uid}` owner-only access that requires a verified email).
 
 Note: Firebase's built-in verification is a **link**, not a typed code. A numeric code needs a backend (Cloud Functions + an email provider).
+
+## Kids audience (school children)
+- Ads are requested as **child-directed**: `tagForChildDirectedTreatment`, `tagForUnderAgeOfConsent` and a **G** content rating cap
+  (`CHILD_DIRECTED` in `src/ads/AdsProvider.tsx`). Expect lower ad revenue than for a general audience; this is required for under-13 users (COPPA / Google Play Families Policy).
+- If you publish to the Play Store's Teacher Approved / Families programme, review the Families ads and data policies (certified ad SDKs, no personal data collection beyond what is needed) and your privacy policy.
+- 3D-style illustrations live in `assets/3d/` and are used through `<Icon3D name="..." />`; the owl mascot is "Quizzy".

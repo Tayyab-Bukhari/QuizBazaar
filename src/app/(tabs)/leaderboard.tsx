@@ -1,6 +1,9 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { NativeAdCard } from '@/ads/NativeAdCard';
+import { EmptyState } from '@/components/EmptyState';
 import { Header } from '@/components/Header';
+import { Icon3D } from '@/components/Icon3D';
 import { Card, Screen } from '@/components/ui';
 import { useGame } from '@/game/GameContext';
 import { useCatalog } from '@/game/CatalogContext';
@@ -12,6 +15,7 @@ const AD_AFTER = 3;
 
 export default function Leaderboard() {
   const theme = useTheme();
+  const router = useRouter();
   const { state } = useGame();
   const { getCategory } = useCatalog();
 
@@ -28,19 +32,24 @@ export default function Leaderboard() {
       <FlatList
         data={items}
         keyExtractor={(it) => (it.kind === 'ad' ? it.key : it.entry.id)}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, items.length === 0 && { flexGrow: 1 }]}
         ListEmptyComponent={
-          <Text style={{ color: theme.textMuted, textAlign: 'center', marginTop: spacing.xl }}>
-            No scores yet. Finish a level to get on the board!
-          </Text>
+          <EmptyState
+            icon="trophy"
+            title="No scores yet"
+            message="Finish a level to get on the leaderboard!"
+            actionLabel="Play now"
+            onAction={() => router.push('/categories')}
+          />
         }
         renderItem={({ item }) => {
           if (item.kind === 'ad') return <NativeAdCard variant="row" />;
           const cat = getCategory(item.entry.category);
-          const medal = item.rank === 1 ? '🥇' : item.rank === 2 ? '🥈' : item.rank === 3 ? '🥉' : `#${item.rank}`;
           return (
             <Card style={styles.row}>
-              <Text style={styles.rank}>{medal}</Text>
+              <View style={styles.rank}>
+                {item.rank <= 3 ? <Icon3D name={item.rank === 1 ? 'trophy' : 'medal'} size={40} /> : <Text style={{ color: theme.textMuted, fontWeight: '900', fontSize: 18 }}>#{item.rank}</Text>}
+              </View>
               <View style={styles.flex}>
                 <Text style={{ color: theme.text, fontWeight: '800' }}>{cat?.name ?? item.entry.category}</Text>
                 <Text style={{ color: theme.textMuted, fontSize: 12 }}>
@@ -60,5 +69,5 @@ const styles = StyleSheet.create({
   list: { gap: spacing.sm, paddingBottom: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
-  rank: { fontSize: 22, width: 44, textAlign: 'center' },
+  rank: { width: 44, alignItems: 'center' },
 });

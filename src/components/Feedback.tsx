@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Icon3D } from '@/components/Icon3D';
+import { Floating } from '@/components/Motion';
 import { Button } from '@/components/ui';
 import { spacing, useTheme } from '@/theme';
 
@@ -35,7 +37,7 @@ export function OfflineNotice({ onRetry, title = 'Connect to the internet to loa
   const theme = useTheme();
   return (
     <View style={styles.center}>
-      <Text style={styles.emoji}>📡</Text>
+      <Floating><Icon3D name="wifiOff" size={140} /></Floating>
       <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
       <Text style={{ color: theme.textMuted, textAlign: 'center' }}>
         Questions are downloaded the first time you play. After that they work offline.
@@ -47,7 +49,6 @@ export function OfflineNotice({ onRetry, title = 'Connect to the internet to loa
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg },
-  emoji: { fontSize: 64 },
   title: { fontSize: 20, fontWeight: '900', textAlign: 'center' },
   btn: { alignSelf: 'stretch', marginTop: spacing.md },
 });

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Icon3D } from '@/components/Icon3D';
 import { radius, spacing, useTheme } from '@/theme';
 
 export function Screen({ children, bottom }: { children: ReactNode; bottom?: ReactNode }) {
@@ -43,7 +44,12 @@ export function Button({ label, onPress, variant = 'primary', disabled, style, h
       onPressOut={() => { scale.set(withSpring(1)); }}
       style={[
         styles.button,
-        { backgroundColor: bg, borderColor: variant === 'ghost' ? theme.border : bg, opacity: disabled ? 0.5 : 1 },
+        {
+          backgroundColor: bg,
+          borderColor: variant === 'ghost' ? theme.border : bg,
+          borderBottomColor: variant === 'ghost' ? theme.border : 'rgba(0,0,0,0.28)',
+          opacity: disabled ? 0.5 : 1,
+        },
         anim,
         style,
       ]}
@@ -67,7 +73,7 @@ export function CoinBadge({ coins }: { coins: number }) {
   const theme = useTheme();
   return (
     <View style={[styles.coin, { backgroundColor: theme.surface, borderColor: theme.gold }]}>
-      <Text style={styles.coinIcon}>🪙</Text>
+      <Icon3D name="coin" size={26} />
       <Text style={[styles.coinText, { color: theme.text }]}>{coins}</Text>
     </View>
   );
@@ -78,11 +84,14 @@ export function Heading({ children }: { children: ReactNode }) {
   return <Text style={[styles.heading, { color: theme.text }]}>{children}</Text>;
 }
 
+/** Three 3D stars; earned ones are bright, the rest faded. */
 export function Stars({ count, size = 20 }: { count: number; size?: number }) {
   return (
-    <Text style={{ fontSize: size }}>
-      {[0, 1, 2].map((i) => (i < count ? '⭐' : '☆')).join('')}
-    </Text>
+    <View style={{ flexDirection: 'row' }} accessibilityLabel={`${count} of 3 stars`}>
+      {[0, 1, 2].map((i) => (
+        <Icon3D key={i} name="star" size={size} style={{ opacity: i < count ? 1 : 0.22 }} />
+      ))}
+    </View>
   );
 }
 
@@ -90,17 +99,18 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   body: { flex: 1, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   button: {
-    minHeight: 52,
+    minHeight: 56,
     borderRadius: radius.pill,
     borderWidth: 2,
+    borderBottomWidth: 5,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonLabel: { fontSize: 17, fontWeight: '800' },
+  buttonLabel: { fontSize: 18, fontWeight: '900' },
   hint: { fontSize: 11, opacity: 0.9 },
-  card: { borderRadius: radius.md, borderWidth: 1, padding: spacing.md },
+  card: { borderRadius: radius.lg, borderWidth: 2, borderBottomWidth: 4, padding: spacing.md },
   coin: {
     flexDirection: 'row',
     alignItems: 'center',

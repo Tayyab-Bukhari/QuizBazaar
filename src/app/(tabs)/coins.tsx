@@ -1,6 +1,8 @@
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRewardedAction } from '@/ads/useRewardedAction';
 import { Header } from '@/components/Header';
+import { Icon3D } from '@/components/Icon3D';
+import { Floating } from '@/components/Motion';
 import { Button, Card, Screen } from '@/components/ui';
 import { DAILY_REWARD, HINT_COST, REWARDED_COINS } from '@/game/constants';
 import { useGame } from '@/game/GameContext';
@@ -18,12 +20,15 @@ export default function Coins() {
       <Header title="Coins" showBack={false} />
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         <Card style={styles.balance}>
+          <Floating amplitude={8}>
+            <Icon3D name="coin" size={96} />
+          </Floating>
           <Text style={{ color: theme.textMuted, fontWeight: '700' }}>Your balance</Text>
-          <Text style={[styles.big, { color: theme.text }]}>🪙 {state.coins}</Text>
+          <Text style={[styles.big, { color: theme.text }]}>{state.coins}</Text>
         </Card>
 
         <Card style={styles.gap}>
-          <Text style={[styles.title, { color: theme.text }]}>🎁 Daily reward</Text>
+          <View style={styles.titleRow}><Icon3D name="gift" size={36} /><Text style={[styles.title, { color: theme.text }]}>Daily reward</Text></View>
           <Text style={{ color: theme.textMuted }}>
             {wait === 0 ? `Claim ${DAILY_REWARD} free coins!` : `Next reward in ${formatCountdown(wait)}`}
           </Text>
@@ -35,7 +40,7 @@ export default function Coins() {
         </Card>
 
         <Card style={styles.gap}>
-          <Text style={[styles.title, { color: theme.text }]}>🎬 Watch & earn</Text>
+          <View style={styles.titleRow}><Icon3D name="rocket" size={36} /><Text style={[styles.title, { color: theme.text }]}>Watch &amp; earn</Text></View>
           <Text style={{ color: theme.textMuted }}>Watch a short video to get {REWARDED_COINS} coins. Totally optional.</Text>
           <Button
             label={`Watch ad · +${REWARDED_COINS} 🪙`}
@@ -73,6 +78,7 @@ const styles = StyleSheet.create({
   balance: { alignItems: 'center', gap: 4 },
   big: { fontSize: 44, fontWeight: '900' },
   gap: { gap: spacing.sm },
-  title: { fontSize: 18, fontWeight: '800' },
+  title: { fontSize: 18, fontWeight: '900' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   line: { flexDirection: 'row', justifyContent: 'space-between' },
 });

@@ -5,7 +5,9 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { NativeAdCard } from '@/ads/NativeAdCard';
 import { Header } from '@/components/Header';
 import { OfflineNotice, Skeleton } from '@/components/Feedback';
-import { Screen, Stars } from '@/components/ui';
+import { EmptyState } from '@/components/EmptyState';
+import { Icon3D } from '@/components/Icon3D';
+import { Screen } from '@/components/ui';
 import { useGame, getProgress } from '@/game/GameContext';
 import { useCatalog } from '@/game/CatalogContext';
 import type { Category } from '@/game/types';
@@ -39,7 +41,10 @@ export default function Categories() {
         >
           <Text style={styles.emoji}>{c.icon}</Text>
           <Text style={styles.name}>{c.name}</Text>
-          <Text style={styles.meta}>⭐ {total}</Text>
+          <View style={styles.starRow}>
+            <Icon3D name="star" size={22} />
+            <Text style={styles.meta}>{total}</Text>
+          </View>
         </Pressable>
       </Animated.View>
     );
@@ -59,6 +64,8 @@ export default function Categories() {
             </View>
           ))}
         </View>
+      ) : categories.length === 0 ? (
+        <EmptyState icon="emptyBox" title="No quizzes yet" message="New categories are coming soon. Check back later!" actionLabel="Refresh" onAction={reload} />
       ) : (
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {rows.map((row, r) => (
@@ -67,9 +74,10 @@ export default function Categories() {
             {r + 1 === AD_AFTER_ROWS ? <View style={styles.adWrap}><NativeAdCard variant="card" /></View> : null}
           </Fragment>
         ))}
-        <Text style={{ color: theme.textMuted, textAlign: 'center' }}>
-          <Stars count={0} size={12} /> Earn stars to climb the board
-        </Text>
+        <View style={styles.footer}>
+          <Icon3D name="star" size={20} />
+          <Text style={{ color: theme.textMuted }}>Earn stars to unlock new levels</Text>
+        </View>
       </ScrollView>
       )}
     </Screen>
@@ -80,8 +88,10 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.lg, gap: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
   cell: { flex: 1 },
-  card: { borderRadius: radius.lg, padding: spacing.md, minHeight: 130, justifyContent: 'space-between' },
-  emoji: { fontSize: 36 },
+  card: { borderRadius: radius.lg, padding: spacing.md, minHeight: 140, justifyContent: 'space-between', borderBottomWidth: 6, borderBottomColor: 'rgba(0,0,0,0.25)', overflow: 'hidden' },
+  emoji: { fontSize: 44 },
+  starRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   name: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
   meta: { color: '#FFFFFF', opacity: 0.9, fontWeight: '700' },
   adWrap: { width: '100%' },
