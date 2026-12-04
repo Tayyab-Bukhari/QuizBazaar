@@ -17,31 +17,42 @@
 
 ---
 
-## ✨ Why you'll love it
+## ✨ Features
 
-- 🧠 **8 categories** - General Knowledge, Islamic Studies, Pakistan, Science, Cricket & Sports, Geography, Movies & Entertainment and Math Puzzles.
-- ⏱️ **Beat the clock** - 10 questions per level, 15 seconds each, 3 lives.
+- 🧠 **8 categories** - General Knowledge, Islamic Studies, Pakistan, Science, Cricket & Sports, Geography, Movies & Entertainment and Math Puzzles, served from Firebase Firestore.
+- ⏱️ **Beat the clock** - 10 questions per level, 15 seconds each, 3 lives, with a "Leave the quiz?" warning if you press back mid-game.
 - 🪙 **Earn coins** - +10 per correct answer, with a streak bonus from 3 in a row.
-- ⭐ **Climb up** - 5 levels per category, 1-3 stars each, unlocked in sequence.
+- ⭐ **Climb up** - levels per category, 1-3 stars each, unlocked in sequence.
 - 💡 **Lifelines** - spend coins on 50/50 or Skip, or watch an optional ad for a free hint.
-- 🎁 **Daily reward** - come back every 24 hours for free coins.
-- 🏆 **Leaderboard** - your best runs, stored on-device.
-- 🌗 **Light & dark themes** - follows your system setting.
-- 🔒 **Privacy first** - progress stays on your device; ads load only after consent (UMP + iOS ATT).
+- 🎁 **Daily reward** - free coins every 24 hours, with an animated celebration dialog.
+- 🏆 **Leaderboard & badges** - your best runs and achievement badges.
+- 🔐 **Accounts** - email + password sign-up with **email verification**, log in, **forgot password**, and **Continue with Google**.
+- ☁️ **Progress sync** - coins, stars, levels and scores are saved per user in Firestore and restored on any device.
+- 👤 **Profile** - change your display name and profile photo; Google users get their name and photo automatically.
+- 🎨 **Three themes** - **Sunny**, **Night** and **Ocean**, switched from the Profile tab and remembered between launches.
+- 🦉 **Kid-friendly UI** - 3D-style icons, animations, confetti and a mascot (Quizzy the owl) who reacts when you tap it.
+- 🧭 **Animated bottom tab bar** - Home, Play, Coins, Ranks and Profile.
+- 🔒 **Privacy first** - ads load only after consent (UMP + iOS ATT) and are requested as child-directed.
 
 ## 📱 Screenshots
 
 <div align="center">
 
-| Splash | Home | Categories | Levels |
+| Home | Categories | Levels | Quiz |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/01-splash.png" width="200" /> | <img src="docs/screenshots/02-home.png" width="200" /> | <img src="docs/screenshots/03-categories.png" width="200" /> | <img src="docs/screenshots/04-levels.png" width="200" /> |
+| <img src="docs/screenshots/01-home.png" width="200" /> | <img src="docs/screenshots/02-categories.png" width="200" /> | <img src="docs/screenshots/03-levels.png" width="200" /> | <img src="docs/screenshots/04-quiz.png" width="200" /> |
 
-| Quiz | Leaderboard | Settings | Dark mode |
+| Quit warning | Coins | Leaderboard | Theme picker |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/05-quiz.png" width="200" /> | <img src="docs/screenshots/06-leaderboard.png" width="200" /> | <img src="docs/screenshots/07-settings.png" width="200" /> | <img src="docs/screenshots/08-home-dark.png" width="200" /> |
+| <img src="docs/screenshots/05-quit-dialog.png" width="200" /> | <img src="docs/screenshots/06-coins.png" width="200" /> | <img src="docs/screenshots/07-leaderboard.png" width="200" /> | <img src="docs/screenshots/08-theme-picker.png" width="200" /> |
 
-<sub>Captured on a physical Android device with Google's AdMob **test** ads.</sub>
+### 🎨 Themes
+
+| Sunny | Night | Ocean |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/theme-sunny.png" width="230" /> | <img src="docs/screenshots/theme-night.png" width="230" /> | <img src="docs/screenshots/theme-ocean.png" width="230" /> |
+
+<sub>Captured on a physical Android device (shown in the Ocean theme unless noted) with Google's AdMob **test** ads. Sunny is the default theme.</sub>
 
 </div>
 
@@ -52,8 +63,9 @@
 | Framework | [Expo](https://expo.dev) + React Native |
 | Language | TypeScript |
 | Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based) |
-| Animation | React Native Reanimated |
-| Storage | AsyncStorage (progress, coins, scores) |
+| Animation | React Native Reanimated (3D icons, confetti, tappable mascot, animated tab bar) |
+| Backend | Firebase Auth (email/password + Google) and Cloud Firestore (questions, per-user progress, profiles) |
+| Storage | AsyncStorage (offline cache, theme choice) |
 | Monetisation | `react-native-google-mobile-ads` - App Open, Banner, Interstitial, Rewarded, Rewarded Interstitial, Native |
 | Feedback | `expo-haptics` |
 
@@ -122,7 +134,9 @@ options[4], correctIndex, explanation?, difficulty, active), `meta/config` (ques
 ## Project layout
 ```
 app.json             Expo config + AdMob config plugin (app IDs, iOS tracking text)
-src/app/             Expo Router screens (splash, home, categories, levels/[category], quiz, results, leaderboard, settings)
+src/app/             Expo Router screens: (auth)/ login, signup, forgot-password, verify-email; (tabs)/ home, categories, coins, leaderboard, profile;
+                     plus splash, levels/[category], quiz, results, settings
+src/auth/            AuthContext, ProfileContext, validation, Google sign-in
 src/ads/             adUnits, adFrequency, AdsProvider (UMP consent -> init), BannerSlot, NativeAdCard,
                      useRewardedAction, useInterstitialGate, RewardedInterstitialPrompt
 src/game/            pure logic (logic.ts), constants, GameContext (AsyncStorage persisted), useQuizSession
@@ -131,7 +145,7 @@ src/services/        questionService (Firestore fetch + AsyncStorage cache)
 scripts/             uploadQuestions.js + data/ (categories.json, questions.json) - Admin SDK seeding
 firestore.rules      public read, no client writes
 src/components/      UI kit + Header
-src/theme/           light/dark palette
+src/theme/           ThemeProvider + three palettes (Sunny, Night, Ocean)
 ```
 Game rules: 10 questions/level, 15s each, 3 lives, +10 coins per correct (streak bonus from 3 in a row), levels per
 category (`totalLevels` in Firestore) unlocked in sequence, 1-3 stars (>=6 correct and a life left to pass), daily reward every 24h.
@@ -174,18 +188,18 @@ Consent flow (`AdsProvider`): Android/iOS -> (iOS ATT prompt) -> `AdsConsent.gat
 
 
 ## Authentication & per-user progress
-Email + password accounts with Firebase Auth (`src/auth/`, screens in `src/app/(auth)/`): **Log in, Sign up, Forgot password, Verify email**.
+Email + password and Google accounts with Firebase Auth (`src/auth/`, screens in `src/app/(auth)/`): **Log in, Sign up, Forgot password, Verify email**.
 
 - **Sign up** creates the account, stores the display name and sends Firebase's verification email. The app stays on the *Verify email* screen
   until the link is opened (it polls every 4 s and also has an "I've verified" button and a 60 s resend cooldown). Unverified users cannot reach the game or Firestore.
 - **Log in** works only for verified emails; an unverified login is sent back to the verification screen.
 - **Forgot password** sends Firebase's reset email (the reply is the same whether or not the account exists, to avoid leaking which emails are registered).
-- Sessions persist across launches (AsyncStorage persistence). **Settings -> Log out** ends the session.
+- Sessions persist across launches (AsyncStorage persistence). **Profile -> Log out** (or Settings) ends the session.
 - **Progress** (coins, levels, stars, scores, daily reward, settings) is cached on-device per user and synced to Firestore `users/{uid}`
   (debounced, flushed when the app backgrounds, retried when offline). On login the newer of local/remote (`updatedAt`) wins.
 
 One-time Firebase setup:
-1. Console -> Authentication -> Sign-in method -> enable **Email/Password**.
+1. Console -> Authentication -> Sign-in method -> enable **Email/Password** and **Google**.
 2. Console -> Authentication -> Templates: customise the verification and password-reset emails (sender name, language).
 3. Deploy the rules: `firebase deploy --only firestore:rules` (file: `firestore.rules`; adds `users/{uid}` owner-only access that requires a verified email).
 
@@ -196,3 +210,13 @@ Note: Firebase's built-in verification is a **link**, not a typed code. A numeri
   (`CHILD_DIRECTED` in `src/ads/AdsProvider.tsx`). Expect lower ad revenue than for a general audience; this is required for under-13 users (COPPA / Google Play Families Policy).
 - If you publish to the Play Store's Teacher Approved / Families programme, review the Families ads and data policies (certified ad SDKs, no personal data collection beyond what is needed) and your privacy policy.
 - 3D-style illustrations live in `assets/3d/` and are used through `<Icon3D name="..." />`; the owl mascot is "Quizzy".
+
+## Google sign-in
+Uses `@react-native-google-signin/google-signin` with Firebase `signInWithCredential`.
+1. Enable the **Google** provider in Firebase Authentication.
+2. Add your app's **SHA-1** (Project settings -> Your apps -> Android) and re-download `google-services.json` into the project root.
+3. Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (the Web client ID) in `.env`, then rebuild the dev build (`npx expo prebuild --clean && npx expo run:android`).
+
+## Themes
+`src/theme/index.tsx` defines three palettes - **Sunny** (default), **Night** and **Ocean** - behind a `ThemeProvider`. Screens read colours with `useTheme()`;
+the picker lives in `src/components/ThemePicker.tsx` (Profile tab) and the choice is stored in AsyncStorage.
