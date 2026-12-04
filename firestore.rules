@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public read-only content. Writes happen only through the Admin SDK (scripts/uploadQuestions.js),
+    // which bypasses these rules.
+    match /categories/{id} { allow read: if true; allow write: if false; }
+    match /questions/{id}  { allow read: if true; allow write: if false; }
+    match /meta/{id}       { allow read: if true; allow write: if false; }
+    // Per-user progress. Only the signed-in owner with a verified email may read/write their own document.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validProgress(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Profile photo (small data-URI avatar). Owner only; verified email required.
+    match /profiles/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['photoData', 'updatedAt'])
+        && (request.resource.data.photoData == null
+            || (request.resource.data.photoData is string && request.resource.data.photoData.size() <= 150000))
+        && request.resource.data.updatedAt is number;
+      allow delete: if false;
+    }
+
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function validProgress(d) {
+      return d.keys().hasOnly(['coins', 'progress', 'scores', 'levelsCompleted', 'lastDailyClaim', 'soundOn', 'updatedAt'])
+        && d.coins is int && d.coins >= 0
+        && d.progress is map
+        && d.scores is list && d.scores.size() <= 50
+        && d.levelsCompleted is int && d.levelsCompleted >= 0
+        && (d.lastDailyClaim == null || d.lastDailyClaim is number)
+        && d.soundOn is bool
+        && d.updatedAt is number;
+    }
+
+    match /{document=**}   { allow read, write: if false; }
+  }
+}

@@ -10,9 +10,15 @@ import {
 } from 'react';
 import { Platform } from 'react-native';
 import { requestTrackingPermissionsAsync } from 'expo-tracking-transparency';
-import mobileAds, { AdsConsent, useAppOpenAdManager } from 'react-native-google-mobile-ads';
+import mobileAds, { AdsConsent, MaxAdContentRating, useAppOpenAdManager } from 'react-native-google-mobile-ads';
 import { getAdUnitId } from './adUnits';
 import { markAppOpenShown } from './adFrequency';
+
+/**
+ * The app targets school children, so ads are requested as child-directed (COPPA / Google Play Families Policy):
+ * no personalised ads, content rating capped at G. Set to false ONLY if your audience is 13+ and you've confirmed it.
+ */
+const CHILD_DIRECTED = true;
 
 type AppOpenStatus = ReturnType<typeof useAppOpenAdManager>['status'];
 
@@ -41,7 +47,7 @@ export function AdsProvider({ children }: { children: ReactNode }) {
       try {
         if (Platform.OS === 'ios') await requestTrackingPermissionsAsync();
         // UMP: request info update and show the consent form if required.
-        await AdsConsent.gatherConsent();
+        await AdsConsent.gatherConsent({ tagForUnderAgeOfConsent: CHILD_DIRECTED });
       } catch {
         // A consent failure must never crash the app. We still honour canRequestAds below.
       }
@@ -50,6 +56,12 @@ export function AdsProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setPrivacyOptionsRequired(info.privacyOptionsRequirementStatus === 'REQUIRED');
         if (info.canRequestAds) {
+          // Family-safe request settings must be applied BEFORE initialisation.
+          await mobileAds().setRequestConfiguration({
+            maxAdContentRating: MaxAdContentRating.G,
+            tagForChildDirectedTreatment: CHILD_DIRECTED,
+            tagForUnderAgeOfConsent: CHILD_DIRECTED,
+          });
           await mobileAds().initialize(); // only AFTER consent
           if (!cancelled) setAdsReady(true);
         }

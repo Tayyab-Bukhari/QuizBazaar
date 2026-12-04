@@ -1,5 +1,6 @@
 import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import { useAds } from '@/ads/AdsProvider';
+import { useAuth } from '@/auth/AuthContext';
 import { Header } from '@/components/Header';
 import { Button, Card, Screen } from '@/components/ui';
 import { useGame } from '@/game/GameContext';
@@ -9,6 +10,7 @@ export default function Settings() {
   const theme = useTheme();
   const { state, setSound, resetProgress } = useGame();
   const { showPrivacyOptions, adsSettled } = useAds();
+  const { user, logOut } = useAuth();
 
   const openPrivacy = async () => {
     try {
@@ -24,9 +26,19 @@ export default function Settings() {
       { text: 'Reset', style: 'destructive', onPress: resetProgress },
     ]);
 
+  const confirmLogout = () =>
+    Alert.alert('Log out?', 'Your progress is saved to your account.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Log out', style: 'destructive', onPress: () => { void logOut(); } },
+    ]);
+
   return (
     <Screen>
       <Header title="Settings" />
+      <Card style={[styles.about, { marginBottom: spacing.md }]}>
+        <Text style={[styles.label, { color: theme.text }]}>{user?.displayName ?? 'Account'}</Text>
+        <Text style={{ color: theme.textMuted }}>{user?.email}</Text>
+      </Card>
       <Card style={styles.row}>
         <Text style={[styles.label, { color: theme.text }]}>Sound & haptics</Text>
         <Switch
@@ -40,6 +52,7 @@ export default function Settings() {
       <View style={styles.gap}>
         <Button label="Privacy options (ads consent)" variant="secondary" disabled={!adsSettled} onPress={openPrivacy} />
         <Button label="Reset progress" variant="ghost" onPress={confirmReset} />
+        <Button label="Log out" variant="ghost" onPress={confirmLogout} />
       </View>
 
       <Card style={styles.about}>

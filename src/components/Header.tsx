@@ -2,11 +2,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { spacing, useTheme } from '@/theme';
 
-export function Header({ title, onBack }: { title: string; onBack?: () => void }) {
+export function Header({ title, onBack, showBack = true }: { title: string; onBack?: () => void; showBack?: boolean }) {
   const router = useRouter();
   const theme = useTheme();
   return (
     <View style={styles.row}>
+      {showBack ? (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back"
@@ -16,6 +17,7 @@ export function Header({ title, onBack }: { title: string; onBack?: () => void }
       >
         <Text style={{ color: theme.text, fontSize: 20 }}>←</Text>
       </Pressable>
+      ) : null}
       <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>{title}</Text>
     </View>
   );
