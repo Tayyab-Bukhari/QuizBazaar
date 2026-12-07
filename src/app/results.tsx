@@ -15,7 +15,9 @@ import { Confetti, Floating } from '@/components/Motion';
 import { Button, CoinBadge, Screen } from '@/components/ui';
 import { useCatalog } from '@/game/CatalogContext';
 import { useGame } from '@/game/GameContext';
-import { recordScore, type Boards } from '@/services/leaderboardService';
+import { dayKey, updateDailyCoins } from '@/services/dailyStatsService';
+import { submitGame } from '@/services/gameSync';
+import type { Boards } from '@/services/leaderboardService';
 import { radius, spacing, useTheme } from '@/theme';
 
 const CHEERS = ['Almost!', 'Nice job!', 'Awesome!', 'Genius! 🌟'];
@@ -35,7 +37,7 @@ export default function Results() {
   const profile = useProfile();
   const [boards, setBoards] = useState<Boards | null>(null);
   const [boardOpen, setBoardOpen] = useState(false);
-  const submission = useRef<Promise<Boards> | null>(null);
+  const submission = useRef<Promise<Boards | null> | null>(null);
 
   // Count this game's score once, then pop the leaderboard up (silently skipped when offline).
   const uid = user?.uid;
@@ -44,12 +46,22 @@ export default function Results() {
   useEffect(() => {
     if (!uid) return;
     // The ref keeps a single submission per screen even if this effect re-runs.
-    submission.current ??= recordScore(uid, myName, gained);
+    submission.current ??= submitGame(uid, myName, {
+      category: p.category ?? '',
+      level,
+      score: gained,
+      stars,
+      correct: Number(p.correct) || 0,
+      questions: Number(p.total) || 0,
+      coinsEarned: coins,
+      coinsBalance: state.coins,
+      highestScoreAllTime: Math.max(gained, ...state.scores.map((x) => x.score)),
+    });
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     submission.current.then(
       (b) => {
-        if (!alive) return;
+        if (!alive || !b) return;
         setBoards(b);
         timer = setTimeout(() => setBoardOpen(true), 1600); // let the stars land first
       },
@@ -58,6 +70,14 @@ export default function Results() {
     return () => { alive = false; if (timer) clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- submit once per screen; name/score are fixed for this game
   }, [uid]);
+
+  // Coins can still change on this screen (double-coins ad, bonus prompt): keep today's stored balance current.
+  const playDay = useRef(dayKey());
+  useEffect(() => {
+    if (!uid) return;
+    const t = setTimeout(() => { updateDailyCoins(uid, playDay.current, state.coins).catch(() => {}); }, 3000);
+    return () => clearTimeout(t);
+  }, [uid, state.coins]);
 
   const onBonus = useCallback((c: number) => addCoins(c), [addCoins]);
 

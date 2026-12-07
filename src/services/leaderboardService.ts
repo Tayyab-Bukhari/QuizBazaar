@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getCountFromServer,
+  getDoc,
   getDocs,
   limit,
   orderBy,
@@ -21,7 +22,7 @@ export interface BoardEntry {
   score: number;
 }
 
-export type BoardKind = 'all' | 'week';
+export type BoardKind = 'day' | 'week' | 'all';
 
 export interface Board {
   /** Top players before this game was counted (reconstructed locally). */
@@ -36,8 +37,9 @@ export interface Board {
 }
 
 export interface Boards {
-  all: Board;
+  day: Board;
   week: Board;
+  all: Board;
 }
 
 function withTimeout<T>(p: Promise<T>): Promise<T> {
@@ -47,16 +49,27 @@ function withTimeout<T>(p: Promise<T>): Promise<T> {
   });
 }
 
-/** Monday (UTC) of the current week as YYYY-MM-DD. The weekly board resets when this changes. */
-export function currentWeekKey(now = Date.now()): string {
-  const d = new Date(now);
-  const day = (d.getUTCDay() + 6) % 7; // Monday = 0
-  d.setUTCDate(d.getUTCDate() - day);
-  return d.toISOString().slice(0, 10);
-}
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+const floorTo = (t: number, unit: number) => Math.floor(t / unit) * unit;
+
+/**
+ * Daily and Weekly are rolling windows built from small score buckets:
+ *   scoreHours: one document per player per UTC hour  -> "Daily"  = the last 24 hours
+ *   scoreDays:  one document per player per UTC day   -> "Weekly" = the last 7 days (today + 6)
+ * Document id is `${uid}_${bucketStartMs}`.
+ */
+const WINDOWS = {
+  day: { coll: 'scoreHours', unit: HOUR_MS, buckets: 24 },
+  week: { coll: 'scoreDays', unit: DAY_MS, buckets: 7 },
+} as const;
 
 const allCol = () => collection(db, 'leaderboard');
-const weekCol = (weekKey: string) => collection(db, 'weeks', weekKey, 'scores');
+const bucketCol = (kind: 'day' | 'week') => collection(db, WINDOWS[kind].coll);
+const windowStart = (kind: 'day' | 'week', now: number) => {
+  const w = WINDOWS[kind];
+  return floorTo(now, w.unit) - (w.buckets - 1) * w.unit;
+};
 
 const byRank = (a: BoardEntry, b: BoardEntry) => b.score - a.score || (a.uid < b.uid ? -1 : 1);
 
@@ -76,9 +89,9 @@ async function countAbove(col: ReturnType<typeof allCol>, score: number): Promis
   return snap.data().count;
 }
 
-/** Adds `gained` to the player's score in a collection and returns [scoreBefore, scoreAfter]. */
-async function bump(col: ReturnType<typeof allCol>, uid: string, name: string, gained: number): Promise<[number, number]> {
-  const ref = doc(col, uid);
+/** Adds `gained` to the player's all-time total and returns [scoreBefore, scoreAfter]. */
+async function bump(uid: string, name: string, gained: number): Promise<[number, number]> {
+  const ref = doc(allCol(), uid);
   return withTimeout(
     runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
@@ -90,6 +103,20 @@ async function bump(col: ReturnType<typeof allCol>, uid: string, name: string, g
   );
 }
 
+/** Adds `gained` to the player's bucket for the current hour/day. */
+async function bumpBucket(kind: 'day' | 'week', uid: string, name: string, gained: number, now: number): Promise<void> {
+  const start = floorTo(now, WINDOWS[kind].unit);
+  const ref = doc(bucketCol(kind), `${uid}_${start}`);
+  await withTimeout(
+    runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const prev = snap.exists() && typeof snap.data().score === 'number' ? (snap.data().score as number) : 0;
+      tx.set(ref, { uid, name, score: prev + gained, start, updatedAt: now });
+    }),
+  );
+}
+
+/** All-time board: top list before/after this game plus the player's ranks. */
 async function buildBoard(
   col: ReturnType<typeof allCol>,
   uid: string,
@@ -102,29 +129,108 @@ async function buildBoard(
     meIdx >= 0
       ? after.map((e) => (e.uid === uid ? { ...e, score: scoreBefore } : e)).sort(byRank)
       : after;
-  const rankOf = async (list: BoardEntry[], score: number) => {
-    const i = list.findIndex((e) => e.uid === uid);
-    return i >= 0 ? i + 1 : (await countAbove(col, score)) + 1;
-  };
-  // When the player is outside the top list, before == after for everyone else, so count what is above.
+  // Outside the top list everyone else is unchanged, so count how many players are above.
   const [rankBefore, rankAfter] = await Promise.all([
-    meIdx >= 0 ? rankOf(before, scoreBefore) : countAbove(col, scoreBefore).then((n) => n + 1),
-    rankOf(after, scoreAfter),
+    meIdx >= 0 ? before.findIndex((e) => e.uid === uid) + 1 : countAbove(col, scoreBefore).then((n) => n + 1),
+    meIdx >= 0 ? meIdx + 1 : countAbove(col, scoreAfter).then((n) => n + 1),
   ]);
   return { before, after, rankBefore, rankAfter, scoreBefore, scoreAfter };
 }
 
+/** Everyone's total inside the rolling window, best first. */
+async function fetchWindow(kind: 'day' | 'week', now: number): Promise<BoardEntry[]> {
+  const snap = await withTimeout(
+    getDocs(query(bucketCol(kind), where('start', '>=', windowStart(kind, now)), limit(5000))),
+  );
+  const totals = new Map<string, BoardEntry & { at: number }>();
+  snap.forEach((d) => {
+    const x = d.data();
+    if (typeof x.uid !== 'string' || typeof x.score !== 'number') return;
+    const at = typeof x.updatedAt === 'number' ? x.updatedAt : 0;
+    const cur = totals.get(x.uid);
+    const name = typeof x.name === 'string' && x.name ? x.name : 'Player';
+    if (!cur) totals.set(x.uid, { uid: x.uid, name, score: x.score, at });
+    else {
+      cur.score += x.score;
+      if (at >= cur.at) { cur.name = name; cur.at = at; } // newest name wins
+    }
+  });
+  return [...totals.values()].map(({ uid, name, score }) => ({ uid, name, score })).sort(byRank);
+}
+
+function windowBoard(all: BoardEntry[], uid: string, gained: number): Board {
+  const myAfter = all.find((e) => e.uid === uid);
+  const scoreAfter = myAfter?.score ?? gained;
+  const scoreBefore = Math.max(0, scoreAfter - gained);
+  const after = all;
+  const before = all
+    .map((e) => (e.uid === uid ? { ...e, score: scoreBefore } : e))
+    .filter((e) => e.score > 0)
+    .sort(byRank);
+  const rankIn = (list: BoardEntry[]) => {
+    const i = list.findIndex((e) => e.uid === uid);
+    return i >= 0 ? i + 1 : list.length + 1;
+  };
+  return {
+    before: before.slice(0, BOARD_SIZE),
+    after: after.slice(0, BOARD_SIZE),
+    rankBefore: rankIn(before),
+    rankAfter: rankIn(after),
+    scoreBefore,
+    scoreAfter,
+  };
+}
+
+/** Step 1: adds the score to the all-time total. Returns [scoreBefore, scoreAfter]. */
+export const bumpAllTime = bump;
+
+/** Step 2: adds the score to the current hour (Daily) or day (Weekly) bucket. */
+export const bumpWindow = (kind: 'day' | 'week', uid: string, name: string, gained: number) =>
+  bumpBucket(kind, uid, name, gained, Date.now());
+
 /**
- * Adds a finished game's score to the player's all-time and weekly totals and returns both boards,
- * with the "before" ordering so the UI can animate any rank change. Throws when offline.
+ * Step 3: reads the three boards after the score was counted, with the "before" ordering so the UI
+ * can animate any rank change. Does not change any score.
  */
-export async function recordScore(uid: string, name: string, gained: number): Promise<Boards> {
-  const weekKey = currentWeekKey();
-  const [allPrev, allNext] = await bump(allCol(), uid, name, gained);
-  const [weekPrev, weekNext] = await bump(weekCol(weekKey), uid, name, gained);
-  const [all, week] = await Promise.all([
+export async function loadBoards(uid: string, gained: number, allPrev: number, allNext: number): Promise<Boards> {
+  const now = Date.now();
+  const [all, dayAll, weekAll] = await Promise.all([
     buildBoard(allCol(), uid, allPrev, allNext),
-    buildBoard(weekCol(weekKey), uid, weekPrev, weekNext),
+    fetchWindow('day', now),
+    fetchWindow('week', now),
   ]);
-  return { all, week };
+  return { all, day: windowBoard(dayAll, uid, gained), week: windowBoard(weekAll, uid, gained) };
+}
+
+export interface Community {
+  entries: BoardEntry[];
+  /** The player's own entry and 1-based rank (null when they have not played yet). */
+  me: (BoardEntry & { rank: number }) | null;
+}
+
+/** Reads the community ranking (top `size`) plus the player's own rank. Does not change any score. */
+export async function loadCommunity(kind: BoardKind, uid: string, size = 50): Promise<Community> {
+  if (kind !== 'all') {
+    const everyone = await fetchWindow(kind, Date.now());
+    const i = everyone.findIndex((e) => e.uid === uid);
+    return { entries: everyone.slice(0, size), me: i >= 0 ? { ...everyone[i], rank: i + 1 } : null };
+  }
+  const col = allCol();
+  const snap = await withTimeout(getDocs(query(col, orderBy('score', 'desc'), limit(size))));
+  const entries: BoardEntry[] = [];
+  snap.forEach((d) => {
+    const x = d.data();
+    if (typeof x.score !== 'number') return;
+    entries.push({ uid: d.id, name: typeof x.name === 'string' && x.name ? x.name : 'Player', score: x.score });
+  });
+  entries.sort(byRank);
+
+  const idx = entries.findIndex((e) => e.uid === uid);
+  if (idx >= 0) return { entries, me: { ...entries[idx], rank: idx + 1 } };
+
+  const mine = await withTimeout(getDoc(doc(col, uid)));
+  if (!mine.exists() || typeof mine.data().score !== 'number') return { entries, me: null };
+  const score = mine.data().score as number;
+  const name = typeof mine.data().name === 'string' ? (mine.data().name as string) : 'Player';
+  return { entries, me: { uid, name, score, rank: (await countAbove(col, score)) + 1 } };
 }

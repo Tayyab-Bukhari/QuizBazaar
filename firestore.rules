@@ -13,6 +13,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Daily gameplay stats: one document per user per day (YYYY-MM-DD). Owner only.
+    match /users/{uid}/dailyStats/{day} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && validDaily(request.resource.data, day);
+      allow delete: if false;
+    }
+
     // Profile photo (small data-URI avatar). Owner only; verified email required.
     match /profiles/{uid} {
       allow read: if isOwner(uid);
@@ -31,10 +38,50 @@ service cloud.firestore {
       allow create, update: if isOwner(uid) && validEntry(request.resource.data, resource);
       allow delete: if false;
     }
-    match /weeks/{week}/scores/{uid} {
+    // Rolling Daily (last 24h) and Weekly (last 7 days) boards are built from per-player buckets:
+    // doc id = uid_bucketStartMs. A bucket can only be written for the current hour/day.
+    match /scoreHours/{id} {
       allow read: if isVerified();
-      allow create, update: if isOwner(uid) && validEntry(request.resource.data, resource);
+      allow create, update: if isVerified() && validBucket(request.resource.data, id, resource, 3600000);
       allow delete: if false;
+    }
+    match /scoreDays/{id} {
+      allow read: if isVerified();
+      allow create, update: if isVerified() && validBucket(request.resource.data, id, resource, 86400000);
+      allow delete: if false;
+    }
+
+    function validBucket(d, id, existing, unit) {
+      return d.keys().hasOnly(['uid', 'name', 'score', 'start', 'updatedAt'])
+        && d.uid == request.auth.uid
+        && request.auth.token.email_verified == true
+        && d.start is int && d.start % unit == 0
+        && d.start <= request.time.toMillis()
+        && d.start > request.time.toMillis() - 2 * unit
+        && id == d.uid + '_' + string(d.start)
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.score is int && d.score >= 0
+        && d.score >= (existing == null ? 0 : existing.data.score)
+        && d.score <= (existing == null ? 0 : existing.data.score) + 6000
+        && d.updatedAt is number;
+    }
+
+    function validDaily(d, day) {
+      return d.keys().hasOnly([
+          'date', 'gamesPlayed', 'gamesPassed', 'correctAnswers', 'questionsAnswered', 'starsEarned',
+          'coinsEarned', 'scoreToday', 'highestScoreToday', 'coinsBalance', 'highestScoreAllTime',
+          'rankAllTime', 'rankWeek', 'leaderboardScoreAll', 'leaderboardScoreWeek',
+          'lastCategory', 'lastLevel', 'lastScore', 'firstPlayedAt', 'updatedAt'])
+        && d.date == day
+        && d.gamesPlayed is int && d.gamesPlayed >= 1
+        && d.gamesPassed is int && d.gamesPassed >= 0
+        && d.correctAnswers is int && d.questionsAnswered is int
+        && d.starsEarned is int && d.coinsEarned is int && d.scoreToday is int
+        && d.highestScoreToday is int && d.coinsBalance is int && d.highestScoreAllTime is int
+        && d.rankAllTime is int && d.rankWeek is int
+        && d.leaderboardScoreAll is int && d.leaderboardScoreWeek is int
+        && d.lastCategory is string && d.lastLevel is int && d.lastScore is int
+        && d.firstPlayedAt is number && d.updatedAt is number;
     }
 
     function isVerified() {

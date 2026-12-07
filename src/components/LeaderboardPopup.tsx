@@ -17,6 +17,7 @@ import { Button } from '@/components/ui';
 import { BOARD_SIZE, type Board, type BoardEntry, type BoardKind, type Boards } from '@/services/leaderboardService';
 import { radius, spacing, useTheme } from '@/theme';
 
+const TAB_LABEL: Record<BoardKind, string> = { day: 'Daily', week: 'Weekly', all: 'All Time' };
 const ROW_H = 58;
 const PODIUM_ROWS = 3;
 const ROW_SLOTS = BOARD_SIZE - PODIUM_ROWS;
@@ -35,7 +36,7 @@ interface Props {
 export function LeaderboardPopup({ visible, boards, myUid, myPhoto, onClose }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<BoardKind>('all');
+  const [tab, setTab] = useState<BoardKind>('day');
 
   if (!boards) return null;
   const board = boards[tab];
@@ -56,7 +57,7 @@ export function LeaderboardPopup({ visible, boards, myUid, myPhoto, onClose }: P
 
           <View style={[styles.card, { backgroundColor: theme.surface }]}>
             <View style={[styles.tabs, { backgroundColor: theme.secondary }]}>
-              {(['all', 'week'] as const).map((k) => (
+              {(['day', 'week', 'all'] as const).map((k) => (
                 <Pressable
                   key={k}
                   onPress={() => setTab(k)}
@@ -64,7 +65,7 @@ export function LeaderboardPopup({ visible, boards, myUid, myPhoto, onClose }: P
                   accessibilityState={{ selected: tab === k }}
                   style={[styles.tab, tab === k && { backgroundColor: 'rgba(255,255,255,0.25)' }]}
                 >
-                  <Text style={styles.tabText}>{k === 'all' ? 'All time' : 'This week'}</Text>
+                  <Text style={styles.tabText}>{TAB_LABEL[k]}</Text>
                 </Pressable>
               ))}
             </View>
@@ -124,7 +125,7 @@ function BoardView({ board, myUid, myPhoto, kind }: { board: Board; myUid: strin
             <Text style={[styles.bannerText, { color: movedUp ? '#2B1B0E' : '#FFFFFF' }]}>
               {movedUp
                 ? `🚀 +${places} ${places === 1 ? 'place' : 'places'}! #${board.rankBefore} → #${board.rankAfter}${passedName ? ` · passed ${passedName}` : ''}`
-                : `Your rank: #${board.rankAfter} ${kind === 'week' ? 'this week' : 'overall'}`}
+                : `Your rank: #${board.rankAfter} ${kind === 'week' ? 'in 7 days' : kind === 'day' ? 'in 24h' : 'overall'}`}
             </Text>
           </Animated.View>
         ) : (

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
+import { flushPendingGames } from '@/services/gameSync';
 import { fetchProgress, pushProgress } from '@/services/progressService';
 import { DAILY_COOLDOWN_MS, DAILY_REWARD, MAX_SCORES } from './constants';
 import { initialPersisted, loadState, saveState } from './storage';
@@ -154,9 +155,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       dispatch({ type: 'hydrate', state: local });
       stateRef.current = { ...local, hydrated: true };
       await syncRemote();
+      void flushPendingGames(uid);
     })();
 
     const retry = setInterval(() => {
+      void flushPendingGames(uid);
       if (!remoteChecked.current) { void syncRemote(); return; }
       const cur = stateRef.current;
       if (cur.hydrated && cur.updatedAt > syncedAt.current) {
@@ -166,6 +169,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
         if (!remoteChecked.current) void syncRemote();
+        void flushPendingGames(uid);
         return;
       }
       // Leaving the app: flush any unsynced progress right away.
