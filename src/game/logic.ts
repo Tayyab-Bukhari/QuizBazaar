@@ -1,6 +1,6 @@
 import {
   COINS_PER_CORRECT,
-  PASS_MIN_CORRECT,
+  PASS_RATIO,
 } from './constants';
 import type { Question } from './types';
 
@@ -10,10 +10,11 @@ export function coinsForCorrect(streakAfterAnswer: number): number {
   return COINS_PER_CORRECT + bonus;
 }
 
-export function starsFor(correct: number, livesLeft: number): number {
-  if (livesLeft <= 0 || correct < PASS_MIN_CORRECT) return 0;
-  if (correct >= 9) return 3;
-  if (correct >= 7) return 2;
+export function starsFor(correct: number, total: number, livesLeft: number): number {
+  const ratio = total > 0 ? correct / total : 0;
+  if (livesLeft <= 0 || ratio < PASS_RATIO - 1e-9) return 0;
+  if (ratio >= 0.9 - 1e-9) return 3;
+  if (ratio >= 0.7 - 1e-9) return 2;
   return 1;
 }
 

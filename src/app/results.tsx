@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
@@ -7,11 +7,15 @@ import { BannerSlot } from '@/ads/BannerSlot';
 import { RewardedInterstitialPrompt } from '@/ads/RewardedInterstitialPrompt';
 import { useInterstitialGate } from '@/ads/useInterstitialGate';
 import { useRewardedAction } from '@/ads/useRewardedAction';
+import { useAuth } from '@/auth/AuthContext';
+import { useProfile } from '@/auth/ProfileContext';
+import { LeaderboardPopup } from '@/components/LeaderboardPopup';
 import { Icon3D, type Icon3DName } from '@/components/Icon3D';
 import { Confetti, Floating } from '@/components/Motion';
 import { Button, CoinBadge, Screen } from '@/components/ui';
 import { useCatalog } from '@/game/CatalogContext';
 import { useGame } from '@/game/GameContext';
+import { recordScore, type Boards } from '@/services/leaderboardService';
 import { radius, spacing, useTheme } from '@/theme';
 
 const CHEERS = ['Almost!', 'Nice job!', 'Awesome!', 'Genius! 🌟'];
@@ -27,6 +31,33 @@ export default function Results() {
   const rewarded = useRewardedAction();
   const continueAfterInterstitial = useInterstitialGate();
   const [doubled, setDoubled] = useState(false);
+  const { user } = useAuth();
+  const profile = useProfile();
+  const [boards, setBoards] = useState<Boards | null>(null);
+  const [boardOpen, setBoardOpen] = useState(false);
+  const submission = useRef<Promise<Boards> | null>(null);
+
+  // Count this game's score once, then pop the leaderboard up (silently skipped when offline).
+  const uid = user?.uid;
+  const myName = profile.name || 'Player';
+  const gained = Math.max(0, Math.round(Number(p.score)) || 0);
+  useEffect(() => {
+    if (!uid) return;
+    // The ref keeps a single submission per screen even if this effect re-runs.
+    submission.current ??= recordScore(uid, myName, gained);
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    submission.current.then(
+      (b) => {
+        if (!alive) return;
+        setBoards(b);
+        timer = setTimeout(() => setBoardOpen(true), 1600); // let the stars land first
+      },
+      () => {},
+    );
+    return () => { alive = false; if (timer) clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- submit once per screen; name/score are fixed for this game
+  }, [uid]);
 
   const onBonus = useCallback((c: number) => addCoins(c), [addCoins]);
 
@@ -118,6 +149,16 @@ export default function Results() {
       </View>
 
       {passed ? <Confetti /> : null}
+
+      {uid ? (
+        <LeaderboardPopup
+          visible={boardOpen}
+          boards={boards}
+          myUid={uid}
+          myPhoto={profile.photo}
+          onClose={() => setBoardOpen(false)}
+        />
+      ) : null}
 
       <RewardedInterstitialPrompt
         enabled={passed && !isInterstitialLevel(state.levelsCompleted)}

@@ -24,6 +24,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Public leaderboards. Any verified signed-in user can read; each user can only write their own
+    // entry, and a single write can raise the score by at most MAX_GAIN (one game tops out near 5,400).
+    match /leaderboard/{uid} {
+      allow read: if isVerified();
+      allow create, update: if isOwner(uid) && validEntry(request.resource.data, resource);
+      allow delete: if false;
+    }
+    match /weeks/{week}/scores/{uid} {
+      allow read: if isVerified();
+      allow create, update: if isOwner(uid) && validEntry(request.resource.data, resource);
+      allow delete: if false;
+    }
+
+    function isVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function validEntry(d, existing) {
+      return d.keys().hasOnly(['name', 'score', 'updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.score is int && d.score >= 0
+        && d.score >= (existing == null ? 0 : existing.data.score)
+        && d.score <= (existing == null ? 0 : existing.data.score) + 6000
+        && d.updatedAt is number;
+    }
+
     function isOwner(uid) {
       return request.auth != null
         && request.auth.uid == uid
