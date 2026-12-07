@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
-import { QUESTIONS_PER_LEVEL } from '@/game/constants';
+import { questionsForLevel } from '@/game/constants';
 import type { Category, Difficulty, Question } from '@/game/types';
 import { db } from '@/firebase/config';
 
@@ -9,6 +9,8 @@ const VERSION_KEY = 'qb:questionsVersion';
 const CATEGORIES_KEY = `${PREFIX}categories`;
 const levelKey = (categoryId: string, level: number) => `${PREFIX}level:${categoryId}:${level}`;
 const NETWORK_TIMEOUT_MS = 8000;
+// Kept outside PREFIX so it survives question-cache resets.
+const seenKey = (categoryId: string, level: number) => `qb:seen:${categoryId}:${level}`;
 
 /** Thrown when data is not cached and could not be fetched (usually: no internet). */
 export class QuestionLoadError extends Error {
@@ -167,5 +169,29 @@ export async function getQuestions(categoryId: string, level: number): Promise<Q
     await writeCache(key, valid);
   }
 
-  return shuffle(valid).slice(0, QUESTIONS_PER_LEVEL).map(shuffleOptions);
+  const picked = await pickFresh(categoryId, level, valid);
+  return picked.map(shuffleOptions);
+}
+
+/**
+ * Picks questions the player has not seen on this level yet. Once fewer than
+ * the level's question count of unseen questions remain, the gap is filled with the
+ * least recently served ones, so repeats are as old as possible.
+ * Needs more questions per level than questionsForLevel(level) to avoid repeats.
+ */
+async function pickFresh(categoryId: string, level: number, pool: Question[]): Promise<Question[]> {
+  const key = seenKey(categoryId, level);
+  const seen = (await readCache<Record<string, number>>(key)) ?? {};
+  const unseen = shuffle(pool.filter((q) => seen[q.id] === undefined));
+  const old = pool.filter((q) => seen[q.id] !== undefined).sort((a, b) => seen[a.id] - seen[b.id]);
+  const picked = [...unseen, ...old].slice(0, questionsForLevel(level));
+
+  // Forget ids that are no longer in the pool, then record what we just served.
+  const ids = new Set(pool.map((q) => q.id));
+  const next: Record<string, number> = {};
+  for (const id of Object.keys(seen)) if (ids.has(id)) next[id] = seen[id];
+  const stamp = Date.now();
+  for (const q of picked) next[q.id] = stamp;
+  await writeCache(key, next);
+  return shuffle(picked);
 }

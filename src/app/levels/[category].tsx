@@ -5,6 +5,7 @@ import { Header } from '@/components/Header';
 import { Icon3D } from '@/components/Icon3D';
 import { Card, Screen, Stars } from '@/components/ui';
 import { OfflineNotice, Skeleton } from '@/components/Feedback';
+import { questionsForLevel } from '@/game/constants';
 import { useCatalog } from '@/game/CatalogContext';
 import { getProgress, useGame } from '@/game/GameContext';
 import { spacing, useTheme } from '@/theme';
@@ -51,7 +52,7 @@ export default function Levels() {
                 </View>
                 <View style={styles.flex}>
                   <Text style={[styles.name, { color: theme.text }]}>Level {level}</Text>
-                  <Text style={{ color: theme.textMuted }}>{locked ? 'Complete the previous level' : '10 questions · 3 lives'}</Text>
+                  <Text style={{ color: theme.textMuted }}>{locked ? 'Complete the previous level' : `${questionsForLevel(level)} questions · 3 lives`}</Text>
                 </View>
                 <Stars count={progress.stars[level - 1] ?? 0} size={22} />
               </Card>

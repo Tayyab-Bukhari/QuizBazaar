@@ -136,10 +136,10 @@ export function useQuizSession({ questions, paused, onCoins }: Options) {
 
   const result = useMemo(
     () => ({
-      stars: starsFor(s.correct, s.lives),
+      stars: starsFor(s.correct, s.total, s.lives),
       score: scoreFor(s.correct, s.secondsLeftTotal, s.lives),
     }),
-    [s.correct, s.lives, s.secondsLeftTotal],
+    [s.correct, s.total, s.lives, s.secondsLeftTotal],
   );
 
   return { state: s, question, answer, applyFifty, applySkip, extraLife, giveUp, result };
