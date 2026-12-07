@@ -33,14 +33,18 @@ export function Skeleton({
 }
 
 /** Friendly full-area message with a Retry button. */
-export function OfflineNotice({ onRetry, title = 'Connect to the internet to load questions' }: { onRetry: () => void; title?: string }) {
+export function OfflineNotice({
+  onRetry,
+  title = 'Connect to the internet to load questions',
+  message = 'Questions are downloaded the first time you play. After that they work offline.',
+}: { onRetry: () => void; title?: string; message?: string }) {
   const theme = useTheme();
   return (
     <View style={styles.center}>
       <Floating><Icon3D name="wifiOff" size={140} /></Floating>
       <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
       <Text style={{ color: theme.textMuted, textAlign: 'center' }}>
-        Questions are downloaded the first time you play. After that they work offline.
+        {message}
       </Text>
       <Button label="Retry" onPress={onRetry} style={styles.btn} />
     </View>
