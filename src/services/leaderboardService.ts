@@ -11,6 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
+import { withAccountWrite } from './accountDeletionGuard';
 
 const TIMEOUT_MS = 10000;
 /** How many top players we load per board. The popup shows the top 10. */
@@ -91,8 +92,9 @@ async function countAbove(col: ReturnType<typeof allCol>, score: number): Promis
 
 /** Adds `gained` to the player's all-time total and returns [scoreBefore, scoreAfter]. */
 async function bump(uid: string, name: string, gained: number): Promise<[number, number]> {
-  const ref = doc(allCol(), uid);
-  return withTimeout(
+  return withAccountWrite(uid, async () => {
+    const ref = doc(allCol(), uid);
+    return withTimeout(
     runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       const prev = snap.exists() && typeof snap.data().score === 'number' ? (snap.data().score as number) : 0;
@@ -100,20 +102,23 @@ async function bump(uid: string, name: string, gained: number): Promise<[number,
       tx.set(ref, { name, score: next, updatedAt: Date.now() });
       return [prev, next] as [number, number];
     }),
-  );
+    );
+  });
 }
 
 /** Adds `gained` to the player's bucket for the current hour/day. */
 async function bumpBucket(kind: 'day' | 'week', uid: string, name: string, gained: number, now: number): Promise<void> {
-  const start = floorTo(now, WINDOWS[kind].unit);
-  const ref = doc(bucketCol(kind), `${uid}_${start}`);
-  await withTimeout(
+  await withAccountWrite(uid, async () => {
+    const start = floorTo(now, WINDOWS[kind].unit);
+    const ref = doc(bucketCol(kind), `${uid}_${start}`);
+    await withTimeout(
     runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       const prev = snap.exists() && typeof snap.data().score === 'number' ? (snap.data().score as number) : 0;
       tx.set(ref, { uid, name, score: prev + gained, start, updatedAt: now });
     }),
-  );
+    );
+  });
 }
 
 /** All-time board: top list before/after this game plus the player's ranks. */

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/auth/AuthContext';
 import { useProfile } from '@/auth/ProfileContext';
@@ -24,6 +24,8 @@ export default function Profile() {
   const [draft, setDraft] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoOptionsOpen, setPhotoOptionsOpen] = useState(false);
 
   const stars = Object.values(state.progress).reduce(
     (sum, p) => sum + (p?.stars.reduce((a, b) => a + (b ?? 0), 0) ?? 0),
@@ -45,12 +47,20 @@ export default function Profile() {
 
   const onAvatarPress = () => {
     if (busy) return;
-    const buttons = [
-      { text: 'Choose from gallery', onPress: () => { void run(changePhoto); } },
-      ...(hasCustomPhoto ? [{ text: 'Remove photo', style: 'destructive' as const, onPress: () => { void run(removePhoto); } }] : []),
-      { text: 'Cancel', style: 'cancel' as const },
-    ];
-    Alert.alert('Profile photo', undefined, buttons);
+    setPhotoOptionsOpen(true);
+  };
+
+  const choosePhoto = (source: 'camera' | 'gallery') => {
+    setPhotoOptionsOpen(false);
+    setPhotoUploading(true);
+    void changePhoto(source)
+      .catch((e: unknown) => Alert.alert('Something went wrong', e instanceof Error ? e.message : 'Please try again.'))
+      .finally(() => setPhotoUploading(false));
+  };
+
+  const clearPhoto = () => {
+    setPhotoOptionsOpen(false);
+    void run(removePhoto);
   };
 
   const startEdit = () => { setDraft(name === 'Player' ? '' : name); setNameError(null); setEditing(true); };
@@ -86,9 +96,16 @@ export default function Profile() {
             style={styles.avatarWrap}
           >
             <Avatar name={name} photo={photo} size={96} />
-            <View style={[styles.edit, { backgroundColor: theme.secondary, borderColor: theme.surface }]}>
-              <Text style={styles.editIcon}>{busy ? '…' : '✎'}</Text>
-            </View>
+            {photoUploading ? (
+              <View style={[styles.uploadOverlay, { backgroundColor: theme.primary }]} accessibilityLabel="Uploading profile photo" accessibilityRole="progressbar">
+                <ActivityIndicator size="large" color={theme.primaryText} />
+                <Text style={[styles.uploadLabel, { color: theme.primaryText }]}>Uploading</Text>
+              </View>
+            ) : (
+              <View style={[styles.edit, { backgroundColor: theme.secondary, borderColor: theme.surface }]}>
+                <Text style={styles.editIcon}>✎</Text>
+              </View>
+            )}
           </Pressable>
 
           {editing ? (
@@ -151,6 +168,25 @@ export default function Profile() {
         <Button label="⚙️  Settings" variant="secondary" onPress={() => router.push('/settings')} />
         <Button label="Log out" variant="ghost" onPress={confirmLogout} />
       </ScrollView>
+      <Modal
+        visible={photoOptionsOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPhotoOptionsOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.photoDialog, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Text style={[styles.dialogTitle, { color: theme.text }]}>Profile photo</Text>
+            <Text style={[styles.dialogMessage, { color: theme.textMuted }]}>Choose a photo for your profile.</Text>
+            <Button label="Take a photo" onPress={() => choosePhoto('camera')} style={styles.dialogButton} />
+            <Button label="Choose from gallery" variant="secondary" onPress={() => choosePhoto('gallery')} style={styles.dialogButton} />
+            {hasCustomPhoto ? (
+              <Button label="Remove photo" variant="ghost" onPress={clearPhoto} style={styles.dialogButton} />
+            ) : null}
+            <Button label="Cancel" variant="ghost" onPress={() => setPhotoOptionsOpen(false)} style={styles.dialogButton} />
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -169,6 +205,8 @@ const styles = StyleSheet.create({
   list: { gap: spacing.md, paddingBottom: spacing.lg },
   top: { alignItems: 'center', gap: 4 },
   avatarWrap: { marginBottom: spacing.sm },
+  uploadOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 999, alignItems: 'center', justifyContent: 'center', gap: 3, opacity: 0.92 },
+  uploadLabel: { fontSize: 10, fontWeight: '900' },
   edit: {
     position: 'absolute', right: -2, bottom: -2, width: 32, height: 32, borderRadius: radius.pill,
     borderWidth: 3, alignItems: 'center', justifyContent: 'center',
@@ -184,4 +222,9 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   badge: { width: '31.5%', alignItems: 'center', gap: 2, borderRadius: radius.md, borderWidth: 2, borderBottomWidth: 4, paddingVertical: spacing.sm, paddingHorizontal: 4 },
   lockOverlay: { position: 'absolute', right: -4, bottom: -4 },
+  modalBackdrop: { flex: 1, justifyContent: 'center', padding: spacing.lg, backgroundColor: 'rgba(0,0,0,0.55)' },
+  photoDialog: { borderRadius: radius.lg, borderWidth: 2, borderBottomWidth: 4, padding: spacing.md, gap: spacing.sm },
+  dialogTitle: { fontSize: 22, fontWeight: '900', textAlign: 'center' },
+  dialogMessage: { textAlign: 'center', marginBottom: spacing.xs },
+  dialogButton: { alignSelf: 'stretch' },
 });

@@ -9,10 +9,13 @@ import {
 } from 'react';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   GoogleAuthProvider,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   signInWithCredential,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
@@ -22,6 +25,7 @@ import {
 import { auth } from '@/firebase/config';
 import { getGoogleIdToken, googleSignOut } from './googleSignIn';
 import { normalizeEmail } from './validation';
+import { clearLocalAccountData, deleteAccountData } from '@/services/accountDeletionService';
 
 /**
  * loading     - restoring the saved session
@@ -39,6 +43,7 @@ interface AuthContextValue {
   /** Resolves false if the user dismissed the Google account picker. */
   logInWithGoogle: () => Promise<boolean>;
   logOut: () => Promise<void>;
+  deleteAccount: (password?: string) => Promise<void>;
   resendVerification: () => Promise<void>;
   /** Re-reads the user from Firebase; returns true once the email is verified. */
   refreshVerification: () => Promise<boolean>;
@@ -94,6 +99,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await googleSignOut();
   }, []);
 
+  const deleteAccount = useCallback(async (password?: string) => {
+    const current = auth.currentUser;
+    if (!current) throw new Error('You are not signed in.');
+    const providers = current.providerData.map((provider) => provider.providerId);
+    if (providers.includes('password')) {
+      if (!current.email || !password) throw new Error('Enter your password to confirm deletion.');
+      await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, password));
+    } else if (providers.includes('google.com')) {
+      const idToken = await getGoogleIdToken();
+      if (!idToken) throw new Error('Google sign-in was cancelled.');
+      await reauthenticateWithCredential(current, GoogleAuthProvider.credential(idToken));
+    }
+    await deleteAccountData(current.uid);
+    await deleteUser(current);
+    setUser(null);
+    setStatus('signedOut');
+    await clearLocalAccountData(current.uid).catch(() => undefined);
+    await googleSignOut();
+  }, []);
+
   const resendVerification = useCallback(async () => {
     const u = auth.currentUser;
     if (!u) throw new Error('Not signed in');
@@ -119,8 +144,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, signUp, logIn, logInWithGoogle, logOut, resendVerification, refreshVerification, sendPasswordReset }),
-    [status, user, signUp, logIn, logInWithGoogle, logOut, resendVerification, refreshVerification, sendPasswordReset],
+    () => ({ status, user, signUp, logIn, logInWithGoogle, logOut, deleteAccount, resendVerification, refreshVerification, sendPasswordReset }),
+    [status, user, signUp, logIn, logInWithGoogle, logOut, deleteAccount, resendVerification, refreshVerification, sendPasswordReset],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

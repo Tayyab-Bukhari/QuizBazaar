@@ -50,7 +50,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "QuizBazaar needs access to your photos so you can choose a profile picture."
+          "photosPermission": "QuizBazaar needs access to your photos so you can choose a profile picture.",
+          "cameraPermission": "QuizBazaar needs access to your camera so you can take a profile picture.",
+          "microphonePermission": false
         }
       ]
     ],

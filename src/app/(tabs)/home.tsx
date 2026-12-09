@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, FadeInUp, ZoomIn } from 'react-native-reanimated';
 import { useProfile } from '@/auth/ProfileContext';
 import { Avatar } from '@/components/Avatar';
+import { DecayDialog } from '@/components/DecayDialog';
 import { Icon3D, type Icon3DName } from '@/components/Icon3D';
 import { Floating, Pulse } from '@/components/Motion';
 import { TapOwl } from '@/components/TapOwl';
@@ -13,7 +14,8 @@ import { ACHIEVEMENTS, totalStars } from '@/game/achievements';
 import { DAILY_REWARD } from '@/game/constants';
 import { FUN_FACTS } from '@/game/funFacts';
 import { useGame } from '@/game/GameContext';
-import { formatCountdown } from '@/game/logic';
+import { useNotifications } from '@/game/NotificationContext';
+import { formatCountdown, playerRank } from '@/game/logic';
 import { radius, spacing, useTheme } from '@/theme';
 
 function greeting(): string {
@@ -27,8 +29,9 @@ function greeting(): string {
 export default function Home() {
   const router = useRouter();
   const theme = useTheme();
-  const { state, dailyAvailableInMs, claimDaily } = useGame();
+  const { state, dailyAvailableInMs, claimDaily, decayInMs } = useGame();
   const { name, photo } = useProfile();
+  const { unreadCount } = useNotifications();
   const [, tick] = useState(0);
   const [rewardOpen, setRewardOpen] = useState(false);
   const [speech, setSpeech] = useState<string | null>(null);
@@ -51,19 +54,27 @@ export default function Home() {
 
   const wait = dailyAvailableInMs();
   const firstName = name.split(' ')[0];
+  // Streak card: when the next 24h without a game would start costing coins.
+  const rank = playerRank(state.levelsCompleted);
+  const decayIn = decayInMs();
+  const atRisk = decayIn !== null;
   const badges = ACHIEVEMENTS.filter((a) => a.unlocked(state)).length;
 
   return (
     <Screen>
       <View style={styles.top}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => router.push('/profile')} style={styles.who}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => router.push('/profile')} style={[styles.who, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           <Avatar name={name} photo={photo} size={52} />
           <View style={styles.flex}>
-            <Text style={{ color: theme.textMuted, fontSize: 13 }}>{greeting()} 👋</Text>
+            <Text style={{ color: theme.textMuted, fontSize: 12 }}>{greeting()} 👋</Text>
             <Text numberOfLines={1} style={[styles.name, { color: theme.text }]}>{name}</Text>
+            <CoinBadge coins={state.coins} borderless />
           </View>
         </Pressable>
-        <CoinBadge coins={state.coins} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} onPress={() => router.push('/notifications')} style={[styles.bell, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Text style={{ fontSize: 22 }}>🔔</Text>
+          {unreadCount > 0 ? <View style={[styles.unreadDot, { backgroundColor: theme.danger }]}><Text style={styles.unreadText}>{unreadCount > 9 ? '9+' : unreadCount}</Text></View> : null}
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -94,8 +105,23 @@ export default function Home() {
           <Tile icon="medal" value={`${badges}/${ACHIEVEMENTS.length}`} label="Badges" color="#1F9AA3" delay={160} />
         </View>
 
+        {/* Keep-playing streak */}
+        {atRisk && decayIn !== null ? (
+          <Card style={[styles.fact, decayIn < 6 * 3600000 && { borderColor: theme.danger }]}>
+            <Icon3D name="flame" size={52} />
+            <View style={styles.flex}>
+              <Text style={[styles.cardTitle, { color: theme.text }]}>
+                {rank.name} · play within {formatCountdown(decayIn)}
+              </Text>
+              <Text style={{ color: theme.textMuted }}>
+                Skip a full day and you lose {rank.decayPerDay} coins. Finish any game to reset the clock.
+              </Text>
+            </View>
+          </Card>
+        ) : null}
+
         {/* Daily reward */}
-        <Pulse active={wait === 0}>
+        <Pulse active={wait === 0} style={styles.dailyPulse}>
           <Card style={[styles.daily, wait === 0 && { borderColor: theme.gold }]}>
             <Floating amplitude={6}>
               <Icon3D name="gift" size={72} />
@@ -126,6 +152,7 @@ export default function Home() {
           </Card>
         </Animated.View>
       </ScrollView>
+      <DecayDialog />
       <RewardDialog visible={rewardOpen} coins={DAILY_REWARD} onClose={() => setRewardOpen(false)} />
     </Screen>
   );
@@ -145,11 +172,15 @@ function Tile({ icon, value, label, color, delay }: { icon: Icon3DName; value: n
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radius.lg, padding: spacing.sm },
+  bell: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  unreadDot: { position: 'absolute', right: -4, top: -4, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  unreadText: { color: '#fff', fontSize: 10, fontWeight: '900' },
   flex: { flex: 1 },
   name: { fontSize: 18, fontWeight: '900' },
   scroll: { gap: spacing.md, paddingVertical: spacing.md },
+  dailyPulse: { marginHorizontal: spacing.sm },
   hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   bubble: { flex: 1, borderRadius: radius.lg, borderWidth: 2, padding: spacing.md, gap: 2 },
   tail: {

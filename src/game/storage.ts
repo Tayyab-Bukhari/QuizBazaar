@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { START_COINS } from './constants';
 import type { PersistedState } from './types';
+import { withAccountWrite } from '@/services/accountDeletionGuard';
 
 /** Progress is cached per user so accounts on one device never see each other's data. */
 const keyFor = (uid: string) => `quizbazaar:state:v2:${uid}`;
@@ -12,6 +13,8 @@ export const initialPersisted = (): PersistedState => ({
   levelsCompleted: 0,
   lastDailyClaim: null,
   soundOn: true,
+  lastPlayedAt: null,
+  decayDaysCharged: 0,
   updatedAt: 0,
 });
 
@@ -34,6 +37,9 @@ export function normalizeState(raw: Partial<PersistedState> | null | undefined):
     levelsCompleted: typeof raw.levelsCompleted === 'number' ? raw.levelsCompleted : 0,
     lastDailyClaim: typeof raw.lastDailyClaim === 'number' ? raw.lastDailyClaim : null,
     soundOn: typeof raw.soundOn === 'boolean' ? raw.soundOn : true,
+    lastPlayedAt: typeof raw.lastPlayedAt === 'number' ? raw.lastPlayedAt : null,
+    decayDaysCharged:
+      typeof raw.decayDaysCharged === 'number' && raw.decayDaysCharged >= 0 ? Math.floor(raw.decayDaysCharged) : 0,
     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
   };
 }
@@ -49,7 +55,7 @@ export async function loadState(uid: string): Promise<PersistedState> {
 
 export async function saveState(uid: string, state: PersistedState): Promise<void> {
   try {
-    await AsyncStorage.setItem(keyFor(uid), JSON.stringify(state));
+    await withAccountWrite(uid, () => AsyncStorage.setItem(keyFor(uid), JSON.stringify(state)));
   } catch {
     // Persisting is best effort; the in-memory state stays authoritative.
   }

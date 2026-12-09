@@ -2,6 +2,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { normalizeState } from '@/game/storage';
 import type { PersistedState } from '@/game/types';
+import { withAccountWrite } from './accountDeletionGuard';
 
 const TIMEOUT_MS = 8000;
 
@@ -23,5 +24,5 @@ export async function fetchProgress(uid: string): Promise<PersistedState | null>
 export async function pushProgress(uid: string, state: PersistedState): Promise<void> {
   // JSON round trip drops `undefined` (Firestore rejects it) and turns array holes into null.
   const clean = JSON.parse(JSON.stringify(state)) as PersistedState;
-  await withTimeout(setDoc(ref(uid), clean));
+  await withAccountWrite(uid, () => withTimeout(setDoc(ref(uid), clean)));
 }

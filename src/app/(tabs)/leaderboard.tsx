@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { NativeAdCard } from '@/ads/NativeAdCard';
 import { useAuth } from '@/auth/AuthContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useProfile } from '@/auth/ProfileContext';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/EmptyState';
@@ -11,6 +12,8 @@ import { OfflineNotice, Skeleton } from '@/components/Feedback';
 import { Header } from '@/components/Header';
 import { Card, Screen } from '@/components/ui';
 import { loadCommunity, type BoardEntry, type BoardKind, type Community } from '@/services/leaderboardService';
+import { withAccountWrite } from '@/services/accountDeletionGuard';
+import { useNotifications } from '@/game/NotificationContext';
 import { radius, spacing, useTheme } from '@/theme';
 
 type Item = { kind: 'row'; rank: number; entry: BoardEntry } | { kind: 'ad'; key: string };
@@ -25,12 +28,15 @@ export default function Ranks() {
   const theme = useTheme();
   const router = useRouter();
   const { user } = useAuth();
+  const { addNotification } = useNotifications();
   const profile = useProfile();
   const uid = user?.uid ?? '';
   const [tab, setTab] = useState<BoardKind>('day');
   const [data, setData] = useState<Community | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [refreshing, setRefreshing] = useState(false);
+  const myRank = data?.me?.rank;
+  const myScore = data?.me?.score;
 
   const [reloads, setReloads] = useState(0);
 
@@ -44,6 +50,22 @@ export default function Ranks() {
     );
     return () => { alive = false; };
   }, [uid, tab, reloads]);
+
+  useEffect(() => {
+    if (!uid || myRank === undefined) return;
+    let alive = true;
+    const key = `quizbazaar:leaderboard-rank:v1:${uid}:${tab}`;
+    AsyncStorage.getItem(key).then((raw) => {
+      if (!alive) return;
+      const previous = raw ? Number(raw) : NaN;
+      if (Number.isFinite(previous) && previous !== myRank) {
+        const direction = myRank < previous ? 'increased' : 'decreased';
+        addNotification({ kind: 'leaderboard', title: `Leaderboard rank ${direction}`, message: `Your ${TAB_LABEL[tab].toLowerCase()} rank moved from #${previous} to #${myRank}.` }, `leaderboard-${tab}-${myRank}-${myScore}`);
+      }
+      void withAccountWrite(uid, () => AsyncStorage.setItem(key, String(myRank))).catch(() => undefined);
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [uid, tab, myRank, myScore, addNotification]);
 
   // Coming back to this tab (e.g. after a game) refreshes the ranks.
   useFocusEffect(useCallback(() => { setReloads((n) => n + 1); }, []));
