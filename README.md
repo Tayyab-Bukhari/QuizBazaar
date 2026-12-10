@@ -66,7 +66,7 @@
 | Animation | React Native Reanimated (3D icons, confetti, tappable mascot, animated tab bar) |
 | Backend | Firebase Auth (email/password + Google) and Cloud Firestore (questions, per-user progress, profiles) |
 | Storage | AsyncStorage (offline cache, theme choice) |
-| Monetisation | `react-native-google-mobile-ads` - App Open, Banner, Interstitial, Rewarded, Rewarded Interstitial, Native |
+| Monetisation | `react-native-google-mobile-ads` - Banner, Interstitial, opt-in Rewarded, Native |
 | Feedback | `expo-haptics` |
 
 ## 🚀 Quick start
@@ -154,14 +154,12 @@ Tunables are in `src/game/constants.ts`.
 ## Ad placements
 | Format | Where |
 |---|---|
-| App Open | After splash on cold start; the manager also shows it on returning from background |
 | Anchored adaptive banner | Bottom of Home, Categories, Levels, Results, Leaderboard (never Quiz) |
-| Interstitial | Results -> "Next Level" after every 3rd completed level, min 2 min apart, not within 60s of an App Open |
+| Interstitial | Results -> "Next Level" after every 3rd completed level, min 2 min apart |
 | Rewarded | Opt-in only: free hint (Quiz), +1 life to continue (Quiz), double coins (Results). Disabled with "Ad not ready" until loaded |
-| Rewarded interstitial | Results after a passed level: 5s "Bonus 50 coins" countdown dialog, skippable |
 | Native advanced | One card in the Categories grid, one row in the Leaderboard, labelled "Ad" |
 
-Consent flow (`AdsProvider`): Android/iOS -> (iOS ATT prompt) -> `AdsConsent.gatherConsent()` -> only if `canRequestAds`
+Consent flow (`AdsProvider`): `AdsConsent.gatherConsent()` -> only if `canRequestAds`
 -> `mobileAds().initialize()` -> `adsReady` gates every ad hook (`autoLoad: adsReady`). Settings has a **Privacy options** button
 (`AdsConsent.showPrivacyOptionsForm()`).
 
@@ -177,10 +175,10 @@ Consent flow (`AdsProvider`): Android/iOS -> (iOS ATT prompt) -> `AdsConsent.gat
 - [ ] Test IDs only while developing; never click your own live ads (use test devices).
 - [ ] Real ad unit IDs and app IDs in place for release; app linked to the store listing in AdMob.
 - [ ] UMP consent message published; ads load only after consent (`canRequestAds`); Privacy options button reachable.
-- [ ] iOS: `NSUserTrackingUsageDescription` present (set via plugin) and ATT prompt shown before ads.
+- [ ] Child-directed builds do not request `AD_ID` or show an ATT prompt; re-check the generated manifest after prebuild.
 - [ ] Privacy policy URL on the store listing mentions AdMob / advertising ID; Play Data safety + App Privacy labels filled in.
 - [ ] No ads during active gameplay (Quiz screen has none; only user-initiated rewarded ads).
-- [ ] Interstitials only at natural breaks, frequency-capped (`src/ads/adFrequency.ts`), never right after App Open.
+- [ ] Interstitials only at natural breaks and frequency-capped (`src/ads/adFrequency.ts`).
 - [ ] Rewarded ads are opt-in, clearly labelled, reward granted only when `earnedReward` is true.
 - [ ] Native ads clearly labelled "Ad", not mistaken for content; banners not placed over buttons / near accidental-tap zones.
 - [ ] No incentivising clicks on ads; no ad-blocking UI or fake close buttons.
@@ -188,7 +186,7 @@ Consent flow (`AdsProvider`): Android/iOS -> (iOS ATT prompt) -> `AdsConsent.gat
 
 
 ## Authentication & per-user progress
-Email + password and Google accounts with Firebase Auth (`src/auth/`, screens in `src/app/(auth)/`): **Log in, Sign up, Forgot password, Verify email**.
+Email + password accounts with Firebase Auth (`src/auth/`, screens in `src/app/(auth)/`): **Log in, Sign up, Forgot password, Verify email**.
 
 - **Sign up** creates the account, stores the display name and sends Firebase's verification email. The app stays on the *Verify email* screen
   until the link is opened (it polls every 4 s and also has an "I've verified" button and a 60 s resend cooldown). Unverified users cannot reach the game or Firestore.
@@ -199,7 +197,7 @@ Email + password and Google accounts with Firebase Auth (`src/auth/`, screens in
   (debounced, flushed when the app backgrounds, retried when offline). On login the newer of local/remote (`updatedAt`) wins.
 
 One-time Firebase setup:
-1. Console -> Authentication -> Sign-in method -> enable **Email/Password** and **Google**.
+1. Console -> Authentication -> Sign-in method -> enable **Email/Password**. Google sign-in is not used by the child-directed app.
 2. Console -> Authentication -> Templates: customise the verification and password-reset emails (sender name, language).
 3. Deploy the rules: `firebase deploy --only firestore:rules` (file: `firestore.rules`; adds `users/{uid}` owner-only access that requires a verified email).
 
@@ -207,15 +205,14 @@ Note: Firebase's built-in verification is a **link**, not a typed code. A numeri
 
 ## Kids audience (school children)
 - Ads are requested as **child-directed**: `tagForChildDirectedTreatment`, `tagForUnderAgeOfConsent` and a **G** content rating cap
-  (`CHILD_DIRECTED` in `src/ads/AdsProvider.tsx`). Expect lower ad revenue than for a general audience; this is required for under-13 users (COPPA / Google Play Families Policy).
-- If you publish to the Play Store's Teacher Approved / Families programme, review the Families ads and data policies (certified ad SDKs, no personal data collection beyond what is needed) and your privacy policy.
+  (`CHILD_DIRECTED` in `src/ads/AdsProvider.tsx`). App Open placements are disabled and rewarded ads require an explicit tap.
+- `android.blockedPermissions` removes `com.google.android.gms.permission.AD_ID` from generated Android manifests. Check the final merged manifest after every native build.
+- The resolved Android Google Mobile Ads SDK must remain on the current Families self-certified SDK list for the exact shipped version. Re-check the list before releases, including any mediation adapters.
+- Firebase Authentication and Firestore handle email, display name, saved gameplay data, and an optional profile photo when a user chooses one. Keep the Play Data safety form and privacy policy aligned with these flows, including camera/gallery use. Confirm required parental consent and applicable child privacy laws before release.
 - 3D-style illustrations live in `assets/3d/` and are used through `<Icon3D name="..." />`; the owl mascot is "Quizzy".
 
-## Google sign-in
-Uses `@react-native-google-signin/google-signin` with Firebase `signInWithCredential`.
-1. Enable the **Google** provider in Firebase Authentication.
-2. Add your app's **SHA-1** (Project settings -> Your apps -> Android) and re-download `google-services.json` into the project root.
-3. Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (the Web client ID) in `.env`, then rebuild the dev build (`npx expo prebuild --clean && npx expo run:android`).
+## Legacy Google accounts
+Google sign-in has been removed from the app for the children-only audience. Existing Google-only sessions may still be active until they log out; those users should use the web account-deletion request page if app deletion asks them to reauthenticate.
 
 ## Themes
 `src/theme/index.tsx` defines three palettes - **Sunny** (default), **Night** and **Ocean** - behind a `ThemeProvider`. Screens read colours with `useTheme()`;

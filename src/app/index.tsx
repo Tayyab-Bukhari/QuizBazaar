@@ -10,15 +10,14 @@ import { useTheme } from '@/theme';
 const MIN_SPLASH_MS = 1800;
 const MAX_WAIT_MS = 5000;
 
-/** Splash: waits for the saved session + consent/ads init, shows the App Open ad once (cold start), then routes by auth state. */
+/** Splash waits briefly for session restoration and consent, then routes without launch ads. */
 export default function Splash() {
   const router = useRouter();
   const theme = useTheme();
   const { status } = useAuth();
-  const { adsReady, adsSettled, appOpenStatus, showAppOpenIfAvailable } = useAds();
+  const { adsSettled } = useAds();
   const [minElapsed, setMinElapsed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
-  const adRequested = useRef(false);
   const left = useRef(false);
 
   useEffect(() => {
@@ -28,26 +27,10 @@ export default function Splash() {
   }, []);
 
   useEffect(() => {
-    if (left.current || status === 'loading' || !minElapsed) return;
-    const go = () => {
-      left.current = true;
-      router.replace(status === 'verified' ? '/home' : status === 'unverified' ? '/verify-email' : '/login');
-    };
-
-    if (timedOut || (adsSettled && !adsReady)) return go();       // no ads possible/available: never block
-    if (!adsSettled) return;                                       // still gathering consent / initialising
-    if (appOpenStatus === 'loaded' && !adRequested.current) {
-      adRequested.current = true;
-      showAppOpenIfAvailable();
-      return;
-    }
-    if (adRequested.current) {
-      if (appOpenStatus === 'closed' || appOpenStatus === 'error') go();
-      return;
-    }
-    if (appOpenStatus === 'no-fill' || appOpenStatus === 'error' || appOpenStatus === 'closed') go();
-    // 'idle' / 'loading' -> keep waiting until MAX_WAIT_MS
-  }, [status, minElapsed, timedOut, adsSettled, adsReady, appOpenStatus, showAppOpenIfAvailable, router]);
+    if (left.current || status === 'loading' || !minElapsed || (!adsSettled && !timedOut)) return;
+    left.current = true;
+    router.replace(status === 'verified' ? '/home' : status === 'unverified' ? '/verify-email' : '/login');
+  }, [status, minElapsed, timedOut, adsSettled, router]);
 
   return (
     <View style={[styles.wrap, { backgroundColor: theme.primary }]}>

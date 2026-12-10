@@ -5,7 +5,6 @@ import { authErrorMessage } from '@/auth/errors';
 import { useAuth } from '@/auth/AuthContext';
 import { validateEmail } from '@/auth/validation';
 import { AuthLayout } from '@/components/AuthLayout';
-import { GoogleButton } from '@/components/GoogleButton';
 import { Input, type TextInputHandle } from '@/components/Input';
 import { Button } from '@/components/ui';
 import { useTheme } from '@/theme';
@@ -76,8 +75,6 @@ export default function Login() {
       </Link>
 
       <Button label={busy ? 'Logging in…' : 'Log in'} onPress={submit} disabled={busy} />
-
-      <GoogleButton onError={setFormError} disabled={busy} />
 
       <Link href="/signup" asChild>
         <Pressable accessibilityRole="link">

@@ -19,6 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "blockedPermissions": ["com.google.android.gms.permission.AD_ID"],
       "package": "com.quizbazaar.app",
       "googleServicesFile": "./google-services.json"
     },
@@ -28,23 +29,10 @@
     "plugins": [
       "expo-router",
       [
-        "expo-tracking-transparency",
-        {
-          "userTrackingPermission": "This identifier will be used to deliver more relevant ads to you."
-        }
-      ],
-      [
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
-          "userTrackingUsageDescription": "This identifier will be used to deliver more relevant ads to you."
-        }
-      ],
-      [
-        "@react-native-google-signin/google-signin",
-        {
-          "iosUrlScheme": "com.googleusercontent.apps.616436829917-au75lcm6gbjp7copu6b8vktbh2obhkt7"
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
         }
       ],
       [

@@ -1,5 +1,6 @@
-import { forwardRef, useState, type ComponentRef } from 'react';
+import { forwardRef, useContext, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { AuthInputContext } from '@/components/AuthLayout';
 import { radius, spacing, useTheme } from '@/theme';
 
 interface Props extends TextInputProps {
@@ -13,7 +14,14 @@ export type TextInputHandle = ComponentRef<typeof TextInput>;
 
 export const Input = forwardRef<TextInputHandle, Props>(function Input({ label, error, secure, style, ...rest }, ref) {
   const theme = useTheme();
+  const inputRef = useRef<TextInputHandle>(null);
+  const revealInput = useContext(AuthInputContext);
   const [hidden, setHidden] = useState(true);
+  const setRefs = (input: TextInputHandle | null) => {
+    inputRef.current = input;
+    if (typeof ref === 'function') ref(input);
+    else if (ref) ref.current = input;
+  };
   return (
     <View style={styles.wrap}>
       <Text style={[styles.label, { color: theme.text }]}>{label}</Text>
@@ -24,12 +32,16 @@ export const Input = forwardRef<TextInputHandle, Props>(function Input({ label, 
         ]}
       >
         <TextInput
-          ref={ref}
+          ref={setRefs}
           accessibilityLabel={label}
           placeholderTextColor={theme.textMuted}
           secureTextEntry={secure ? hidden : false}
           style={[styles.input, { color: theme.text }, style]}
           {...rest}
+          onFocus={(event) => {
+            if (inputRef.current) revealInput(inputRef.current);
+            rest.onFocus?.(event);
+          }}
         />
         {secure ? (
           <Pressable

@@ -32,7 +32,7 @@ export default function Profile() {
     0,
   );
   const best = state.scores[0]?.score ?? 0;
-  const provider = user?.providerData.some((p) => p.providerId === 'google.com') ? 'Google account' : 'Email account';
+  const provider = user?.providerData.some((p) => p.providerId === 'google.com') ? 'Google account (legacy)' : 'Email account';
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);

@@ -5,7 +5,6 @@ import { authErrorMessage } from '@/auth/errors';
 import { useAuth } from '@/auth/AuthContext';
 import { validateEmail, validateName, validatePassword } from '@/auth/validation';
 import { AuthLayout } from '@/components/AuthLayout';
-import { GoogleButton } from '@/components/GoogleButton';
 import { Input, type TextInputHandle } from '@/components/Input';
 import { Button } from '@/components/ui';
 import { useTheme } from '@/theme';
@@ -102,8 +101,6 @@ export default function SignUp() {
       {formError ? <Text style={{ color: theme.danger, textAlign: 'center' }} accessibilityLiveRegion="polite">{formError}</Text> : null}
 
       <Button label={busy ? 'Creating account…' : 'Sign up'} onPress={submit} disabled={busy} />
-
-      <GoogleButton onError={setFormError} disabled={busy} />
 
       <Link href="/login" asChild>
         <Pressable accessibilityRole="link">
