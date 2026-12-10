@@ -1,6 +1,9 @@
 import {
   COINS_PER_CORRECT,
+  DECAY_MAX_DAYS,
+  DECAY_PERIOD_MS,
   PASS_RATIO,
+  PLAYER_RANKS,
 } from './constants';
 import type { Question } from './types';
 
@@ -33,4 +36,26 @@ export function formatCountdown(ms: number): string {
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+/** Player rank (and its daily coin decay) from the number of levels won. */
+export function playerRank(levelsWon: number) {
+  let rank: (typeof PLAYER_RANKS)[number] = PLAYER_RANKS[0];
+  for (const r of PLAYER_RANKS) if (levelsWon >= r.minWins) rank = r;
+  return rank;
+}
+
+/**
+ * Coins owed for inactivity right now. Only FULL 24h periods without a finished game count, each one
+ * is charged once (`decayDaysCharged`), and the balance never goes below 0.
+ */
+export function decayDue(
+  s: { lastPlayedAt: number | null; decayDaysCharged: number; levelsCompleted: number; coins: number },
+  now: number,
+): { days: number; amount: number; rank: string } {
+  const rank = playerRank(s.levelsCompleted);
+  if (s.lastPlayedAt === null) return { days: 0, amount: 0, rank: rank.name };
+  const missed = Math.min(Math.floor(Math.max(0, now - s.lastPlayedAt) / DECAY_PERIOD_MS), DECAY_MAX_DAYS);
+  const days = Math.max(0, missed - s.decayDaysCharged);
+  return { days, amount: Math.min(s.coins, days * rank.decayPerDay), rank: rank.name };
 }

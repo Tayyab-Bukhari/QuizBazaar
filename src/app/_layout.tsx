@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ProfileProvider } from '@/auth/ProfileContext';
 import { CatalogProvider } from '@/game/CatalogContext';
 import { GameProvider } from '@/game/GameContext';
+import { NotificationProvider } from '@/game/NotificationContext';
 import { ThemeProvider, useThemeChoice } from '@/theme';
 
 /**
@@ -53,6 +54,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <ProfileProvider>
+        <NotificationProvider>
         <GameProvider>
           <CatalogProvider>
             <AdsProvider>
@@ -62,6 +64,7 @@ export default function RootLayout() {
             </AdsProvider>
           </CatalogProvider>
         </GameProvider>
+        </NotificationProvider>
         </ProfileProvider>
       </AuthProvider>
     </SafeAreaProvider>

@@ -10,14 +10,14 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid) && validProgress(request.resource.data);
-      allow delete: if false;
+      allow delete: if isOwner(uid);
     }
 
     // Daily gameplay stats: one document per user per day (YYYY-MM-DD). Owner only.
     match /users/{uid}/dailyStats/{day} {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid) && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && validDaily(request.resource.data, day);
-      allow delete: if false;
+      allow delete: if isOwner(uid);
     }
 
     // Profile photo (small data-URI avatar). Owner only; verified email required.
@@ -28,7 +28,7 @@ service cloud.firestore {
         && (request.resource.data.photoData == null
             || (request.resource.data.photoData is string && request.resource.data.photoData.size() <= 150000))
         && request.resource.data.updatedAt is number;
-      allow delete: if false;
+      allow delete: if isOwner(uid);
     }
 
     // Public leaderboards. Any verified signed-in user can read; each user can only write their own
@@ -36,19 +36,19 @@ service cloud.firestore {
     match /leaderboard/{uid} {
       allow read: if isVerified();
       allow create, update: if isOwner(uid) && validEntry(request.resource.data, resource);
-      allow delete: if false;
+      allow delete: if isOwner(uid);
     }
     // Rolling Daily (last 24h) and Weekly (last 7 days) boards are built from per-player buckets:
     // doc id = uid_bucketStartMs. A bucket can only be written for the current hour/day.
     match /scoreHours/{id} {
       allow read: if isVerified();
       allow create, update: if isVerified() && validBucket(request.resource.data, id, resource, 3600000);
-      allow delete: if false;
+      allow delete: if isVerified() && resource.data.uid == request.auth.uid;
     }
     match /scoreDays/{id} {
       allow read: if isVerified();
       allow create, update: if isVerified() && validBucket(request.resource.data, id, resource, 86400000);
-      allow delete: if false;
+      allow delete: if isVerified() && resource.data.uid == request.auth.uid;
     }
 
     function validBucket(d, id, existing, unit) {
@@ -104,13 +104,15 @@ service cloud.firestore {
     }
 
     function validProgress(d) {
-      return d.keys().hasOnly(['coins', 'progress', 'scores', 'levelsCompleted', 'lastDailyClaim', 'soundOn', 'updatedAt'])
+      return d.keys().hasOnly(['coins', 'progress', 'scores', 'levelsCompleted', 'lastDailyClaim', 'soundOn', 'lastPlayedAt', 'decayDaysCharged', 'updatedAt'])
         && d.coins is int && d.coins >= 0
         && d.progress is map
         && d.scores is list && d.scores.size() <= 50
         && d.levelsCompleted is int && d.levelsCompleted >= 0
         && (d.lastDailyClaim == null || d.lastDailyClaim is number)
         && d.soundOn is bool
+        && (d.lastPlayedAt == null || d.lastPlayedAt is number)
+        && d.decayDaysCharged is int && d.decayDaysCharged >= 0
         && d.updatedAt is number;
     }
 

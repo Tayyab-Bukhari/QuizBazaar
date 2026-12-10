@@ -2,7 +2,6 @@ import { Platform } from 'react-native';
 import { TestIds } from 'react-native-google-mobile-ads';
 
 export type AdUnitKey =
-  | 'appOpen'
   | 'banner'
   | 'interstitial'
   | 'rewarded'
@@ -16,7 +15,6 @@ type PerPlatform = { android: string; ios: string };
  * (AdMob console -> Apps -> your app -> Ad units.) They are only used when __DEV__ is false.
  */
 const PRODUCTION: Record<AdUnitKey, PerPlatform> = {
-  appOpen: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
   banner: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
   interstitial: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
   rewarded: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
@@ -25,7 +23,6 @@ const PRODUCTION: Record<AdUnitKey, PerPlatform> = {
 };
 
 const TEST: Record<AdUnitKey, string> = {
-  appOpen: TestIds.APP_OPEN,
   banner: TestIds.ADAPTIVE_BANNER,
   interstitial: TestIds.INTERSTITIAL,
   rewarded: TestIds.REWARDED,

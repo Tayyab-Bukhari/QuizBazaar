@@ -1,17 +1,7 @@
 import { FirebaseError } from 'firebase/app';
-import { GoogleNotConfiguredError } from './googleSignIn';
-
 /** Turns Firebase Auth errors into messages that are safe and useful to show users. */
 export function authErrorMessage(e: unknown): string {
-  if (e instanceof GoogleNotConfiguredError) {
-    return 'Google sign-in is not set up yet. Add EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID and rebuild the app.';
-  }
   if (!(e instanceof FirebaseError)) {
-    // Native Google Sign-In errors carry a string `code` (e.g. DEVELOPER_ERROR = misconfigured SHA-1 / client ID).
-    const code = (e as { code?: unknown } | null)?.code;
-    if (code === 'DEVELOPER_ERROR' || code === '10') return 'Google sign-in is misconfigured (check SHA-1 and client ID).';
-    if (code === 'PLAY_SERVICES_NOT_AVAILABLE') return 'Google Play services are required for Google sign-in.';
-    if (code === 'NETWORK_ERROR' || code === '7') return 'No internet connection. Check your network and try again.';
     return 'Something went wrong. Please try again.';
   }
   switch (e.code) {

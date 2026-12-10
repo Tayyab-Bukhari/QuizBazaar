@@ -13,8 +13,8 @@ interface ProfileValue {
   hasCustomPhoto: boolean;
   /** Throws a user-facing Error on invalid input or failure. */
   updateName: (name: string) => Promise<void>;
-  /** Opens the gallery. Resolves false if the user cancelled. */
-  changePhoto: () => Promise<boolean>;
+  /** Opens the camera or gallery. Resolves false if the user cancelled. */
+  changePhoto: (source: 'camera' | 'gallery') => Promise<boolean>;
   removePhoto: () => Promise<void>;
 }
 
@@ -64,11 +64,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setNameEdit({ uid: u.uid, name: next.trim() });
   }, []);
 
-  const changePhoto = useCallback(async () => {
+  const changePhoto = useCallback(async (source: 'camera' | 'gallery') => {
     if (!uid) return false;
     let uri: string | null;
     try {
-      uri = await pickAvatar();
+      uri = await pickAvatar(source);
     } catch (e) {
       throw e instanceof Error ? e : new Error('Could not load that image.');
     }

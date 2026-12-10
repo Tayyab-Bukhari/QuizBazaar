@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { launchImageLibraryAsync } from 'expo-image-picker';
+import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync, type ImagePickerOptions } from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { db } from '@/firebase/config';
+import { withAccountWrite } from './accountDeletionGuard';
 
 /**
  * Profile photos are stored as a small (256x256 JPEG, ~15-30 KB) data URI in Firestore `profiles/{uid}`.
@@ -43,24 +44,33 @@ async function cachePhoto(uid: string, photo: string | null) {
 export async function fetchPhoto(uid: string): Promise<string | null> {
   const snap = await withTimeout(getDoc(ref(uid)));
   const photo = snap.exists() && typeof snap.data().photoData === 'string' ? (snap.data().photoData as string) : null;
-  await cachePhoto(uid, photo);
+  await withAccountWrite(uid, () => cachePhoto(uid, photo));
   return photo;
 }
 
 /** Saves (or removes with null) the photo. Throws if it could not be saved remotely. */
 export async function savePhoto(uid: string, photoData: string | null): Promise<void> {
-  await withTimeout(setDoc(ref(uid), { photoData, updatedAt: Date.now() }));
-  await cachePhoto(uid, photoData);
+  await withAccountWrite(uid, async () => {
+    await withTimeout(setDoc(ref(uid), { photoData, updatedAt: Date.now() }));
+    await cachePhoto(uid, photoData);
+  });
 }
 
-/** Opens the gallery, lets the user crop to a square and returns a compressed data URI (null if cancelled). */
-export async function pickAvatar(): Promise<string | null> {
-  const result = await launchImageLibraryAsync({
+/** Opens the camera or gallery, lets the user crop to a square and returns a compressed data URI. */
+export async function pickAvatar(source: 'camera' | 'gallery'): Promise<string | null> {
+  if (source === 'camera') {
+    const permission = await requestCameraPermissionsAsync();
+    if (!permission.granted) throw new Error('Camera access is needed to take a profile photo.');
+  }
+  const options: ImagePickerOptions = {
     mediaTypes: ['images'],
     allowsEditing: true,
     aspect: [1, 1],
     quality: 0.8,
-  });
+  };
+  const result = source === 'camera'
+    ? await launchCameraAsync(options)
+    : await launchImageLibraryAsync(options);
   if (result.canceled || !result.assets[0]) return null;
   const out = await manipulateAsync(
     result.assets[0].uri,

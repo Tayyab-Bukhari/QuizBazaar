@@ -21,3 +21,16 @@ export const PASS_RATIO = 0.6;
 export const REWARDED_INTERSTITIAL_BONUS = 50;
 /** Coins for watching an opt-in rewarded ad on the Coins tab. */
 export const REWARDED_COINS = 25;
+
+/** Coin decay: a player who plays nothing for a full 24 hours loses coins for each full day missed. */
+export const DECAY_PERIOD_MS = 24 * 60 * 60 * 1000;
+/** At most this many missed days are charged for one absence, so coming back is never brutal. */
+export const DECAY_MAX_DAYS = 7;
+/** Player ranks by levels won; `decayPerDay` is the coins lost for each full 24h without playing. */
+export const PLAYER_RANKS = [
+  { name: 'Beginner', minWins: 0, decayPerDay: 5 },
+  { name: 'Explorer', minWins: 5, decayPerDay: 10 },
+  { name: 'Pro', minWins: 15, decayPerDay: 20 },
+  { name: 'Expert', minWins: 30, decayPerDay: 35 },
+  { name: 'Master', minWins: 50, decayPerDay: 50 },
+] as const;

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dayKey, recordDailyGame, type GameSummary } from './dailyStatsService';
 import { bumpAllTime, bumpWindow, loadBoards, type Boards } from './leaderboardService';
+import { withAccountWrite } from './accountDeletionGuard';
 
 /** Fields known when a game ends; ranks are filled in once the leaderboard answers. */
 export type GameBase = Omit<GameSummary, 'rankAllTime' | 'rankWeek' | 'leaderboardScoreAll' | 'leaderboardScoreWeek'>;
@@ -87,14 +88,16 @@ async function process(item: Pending): Promise<Boards | null> {
  * Resolves with the boards for the pop-up, or null if the upload is still pending.
  */
 export async function submitGame(uid: string, name: string, base: GameBase): Promise<Boards | null> {
-  const item: Pending = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, uid, name, date: dayKey(), base };
-  await save([...(await load()), item]);
-  return serial(() => process(item)).catch(() => null);
+  return withAccountWrite(uid, async () => {
+    const item: Pending = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, uid, name, date: dayKey(), base };
+    await save([...(await load()), item]);
+    return serial(() => process(item)).catch(() => null);
+  }).catch(() => null);
 }
 
 /** Retries games that could not be uploaded earlier. Safe to call often; never throws. */
 export function flushPendingGames(uid: string): Promise<void> {
-  return serial(async () => {
+  return withAccountWrite(uid, () => serial(async () => {
     for (const item of (await load()).filter((x) => x.uid === uid)) {
       try {
         await process(item);
@@ -102,5 +105,5 @@ export function flushPendingGames(uid: string): Promise<void> {
         return; // still offline: stop, try again later
       }
     }
-  }).catch(() => undefined);
+  })).catch(() => undefined);
 }

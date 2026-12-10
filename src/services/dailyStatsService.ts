@@ -1,5 +1,6 @@
 import { doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
+import { withAccountWrite } from './accountDeletionGuard';
 
 const TIMEOUT_MS = 10000;
 
@@ -35,8 +36,9 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0
  * Counters accumulate through the day; the "standing" fields hold the latest values.
  */
 export async function recordDailyGame(uid: string, g: GameSummary, date: string = dayKey()): Promise<void> {
-  const ref = doc(db, 'users', uid, 'dailyStats', date);
-  await new Promise<void>((resolve, reject) => {
+  await withAccountWrite(uid, async () => {
+    const ref = doc(db, 'users', uid, 'dailyStats', date);
+    await new Promise<void>((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('Network timeout')), TIMEOUT_MS);
     runTransaction(db, async (tx) => {
       const prev = (await tx.get(ref)).data() ?? {};
@@ -64,10 +66,11 @@ export async function recordDailyGame(uid: string, g: GameSummary, date: string 
         updatedAt: now,
       });
     }).then(() => { clearTimeout(t); resolve(); }, (e) => { clearTimeout(t); reject(e); });
+    });
   });
 }
 
 /** Refreshes only the coin balance of a day's document (e.g. after a bonus ad). No-op if it does not exist. */
 export async function updateDailyCoins(uid: string, date: string, coinsBalance: number): Promise<void> {
-  await updateDoc(doc(db, 'users', uid, 'dailyStats', date), { coinsBalance, updatedAt: Date.now() });
+  await withAccountWrite(uid, () => updateDoc(doc(db, 'users', uid, 'dailyStats', date), { coinsBalance, updatedAt: Date.now() }));
 }

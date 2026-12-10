@@ -12,7 +12,10 @@ import { AppState } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { flushPendingGames } from '@/services/gameSync';
 import { fetchProgress, pushProgress } from '@/services/progressService';
-import { DAILY_COOLDOWN_MS, DAILY_REWARD, MAX_SCORES } from './constants';
+import { DAILY_COOLDOWN_MS, DAILY_REWARD, DECAY_MAX_DAYS, DECAY_PERIOD_MS, MAX_SCORES } from './constants';
+import { ACHIEVEMENTS } from './achievements';
+import { decayDue, playerRank } from './logic';
+import { useNotifications } from './NotificationContext';
 import { initialPersisted, loadState, saveState } from './storage';
 import type {
   CategoryId,
@@ -37,17 +40,19 @@ type Action =
       now: number;
     }
   | { type: 'claimDaily'; now: number }
+  | { type: 'applyDecay'; now: number }
+  | { type: 'dismissDecay' }
   | { type: 'setSound'; on: boolean }
   | { type: 'reset' };
 
-const initial: GameState = { hydrated: false, ...initialPersisted() };
+const initial: GameState = { hydrated: false, decayNotice: null, ...initialPersisted() };
 
 function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case 'hydrate':
-      return { ...action.state, hydrated: true };
+      return { ...action.state, hydrated: true, decayNotice: null };
     case 'remote':
-      return { ...action.state, hydrated: true };
+      return { ...action.state, hydrated: true, decayNotice: state.decayNotice };
     case 'clear':
       return initial;
     case 'addCoins':
@@ -75,11 +80,29 @@ function reducer(state: GameState, action: Action): GameState {
         progress: { ...state.progress, [action.category]: { unlocked, stars } },
         scores,
         levelsCompleted: passed ? state.levelsCompleted + 1 : state.levelsCompleted,
+        lastPlayedAt: action.now, // any finished game, won or lost, restarts the 24h clock
+        decayDaysCharged: 0,
         updatedAt: action.now,
       };
     }
     case 'claimDaily':
       return { ...state, coins: state.coins + DAILY_REWARD, lastDailyClaim: action.now, updatedAt: action.now };
+    case 'applyDecay': {
+      if (!state.hydrated) return state;
+      // First launch (or an account from before this feature): start the clock, take nothing.
+      if (state.lastPlayedAt === null) return { ...state, lastPlayedAt: action.now, decayDaysCharged: 0, updatedAt: action.now };
+      const due = decayDue(state, action.now);
+      if (due.days === 0) return state;
+      return {
+        ...state,
+        coins: state.coins - due.amount,
+        decayDaysCharged: state.decayDaysCharged + due.days,
+        decayNotice: due.amount > 0 ? { amount: due.amount, days: due.days, rank: due.rank } : state.decayNotice,
+        updatedAt: action.now,
+      };
+    }
+    case 'dismissDecay':
+      return { ...state, decayNotice: null };
     case 'setSound':
       return { ...state, soundOn: action.on, updatedAt: Date.now() };
     case 'reset':
@@ -97,6 +120,9 @@ interface GameContextValue {
   claimDaily: () => boolean;
   setSound: (on: boolean) => void;
   resetProgress: () => void;
+  dismissDecay: () => void;
+  /** Ms until the next full 24h without a game (coins start decaying), or null when not applicable. */
+  decayInMs: () => number | null;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -105,6 +131,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initial);
   const { user, status } = useAuth();
   const uid = status === 'verified' && user ? user.uid : null;
+  const { addNotification } = useNotifications();
+  const previousForNotifications = useRef<PersistedState | null>(null);
+
 
   const stateRef = useRef(state);
   useEffect(() => {
@@ -116,9 +145,36 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const syncedAt = useRef(-1);
 
   const toPersisted = (s: GameState): PersistedState => {
-    const { hydrated: _h, ...persisted } = s;
+    const { hydrated: _h, decayNotice: _n, ...persisted } = s;
     return persisted;
   };
+
+  useEffect(() => {
+    if (!uid || !state.hydrated) { previousForNotifications.current = null; return; }
+    const previous = previousForNotifications.current;
+    previousForNotifications.current = toPersisted(state);
+    if (!previous) return;
+    if (state.lastDailyClaim !== previous.lastDailyClaim && state.lastDailyClaim !== null) {
+      addNotification({ kind: 'reward', title: 'Daily reward claimed', message: `You collected ${DAILY_REWARD} coins.` }, `daily-${state.lastDailyClaim}`);
+    }
+    if (state.decayDaysCharged > previous.decayDaysCharged) {
+      const days = state.decayDaysCharged - previous.decayDaysCharged;
+      const amount = Math.min(previous.coins, days * playerRank(previous.levelsCompleted).decayPerDay);
+      if (amount > 0) addNotification({ kind: 'decay', title: 'Coins decayed', message: `${amount} coins were deducted after ${days} inactive ${days === 1 ? 'day' : 'days'}.` }, `decay-${state.lastPlayedAt}-${state.decayDaysCharged}`);
+    }
+    if (state.levelsCompleted !== previous.levelsCompleted) {
+      const unlocked = ACHIEVEMENTS.filter((achievement) => !achievement.unlocked({ ...previous, hydrated: true, decayNotice: null }) && achievement.unlocked(state));
+      for (const achievement of unlocked) {
+        addNotification({ kind: 'general', title: `Achievement unlocked: ${achievement.title}`, message: achievement.description }, `achievement-${achievement.id}`);
+      }
+      if (state.levelsCompleted > previous.levelsCompleted) {
+        addNotification({ kind: 'general', title: 'Level completed', message: `You have completed ${state.levelsCompleted} levels so far.` }, `levels-completed-${state.levelsCompleted}`);
+      }
+      const before = playerRank(previous.levelsCompleted);
+      const after = playerRank(state.levelsCompleted);
+      if (before.name !== after.name) addNotification({ kind: 'rank', title: `Rank ${after.name}`, message: `Your player rank changed from ${before.name} to ${after.name}.` }, `player-rank-${state.levelsCompleted}`);
+    }
+  }, [uid, state, addNotification]);
 
   // Load this user's progress: local cache first (instant/offline), then reconcile with Firestore.
   useEffect(() => {
@@ -153,7 +209,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const local = await loadState(uid);
       if (!alive) return;
       dispatch({ type: 'hydrate', state: local });
-      stateRef.current = { ...local, hydrated: true };
+      stateRef.current = { ...local, hydrated: true, decayNotice: null };
       await syncRemote();
       void flushPendingGames(uid);
     })();
@@ -195,6 +251,21 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [state, uid]);
 
+  // Charge inactivity decay: when the data is ready, after a remote sync, when the app returns to the
+  // foreground and once a minute. The reducer only charges full 24h periods, once each, so this is safe to repeat.
+  useEffect(() => {
+    if (!uid || !state.hydrated) return;
+    dispatch({ type: 'applyDecay', now: Date.now() });
+  }, [uid, state.hydrated, state.updatedAt]);
+  useEffect(() => {
+    if (!uid) return;
+    const id = setInterval(() => dispatch({ type: 'applyDecay', now: Date.now() }), 60000);
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') dispatch({ type: 'applyDecay', now: Date.now() });
+    });
+    return () => { clearInterval(id); sub.remove(); };
+  }, [uid]);
+
   const addCoins = useCallback((amount: number) => dispatch({ type: 'addCoins', amount }), []);
 
   const spendCoins = useCallback(
@@ -225,10 +296,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const setSound = useCallback((on: boolean) => dispatch({ type: 'setSound', on }), []);
   const resetProgress = useCallback(() => dispatch({ type: 'reset' }), []);
+  const decayInMs = useCallback(() => {
+    if (state.lastPlayedAt === null || state.decayDaysCharged >= DECAY_MAX_DAYS) return null;
+    return Math.max(0, state.lastPlayedAt + (state.decayDaysCharged + 1) * DECAY_PERIOD_MS - Date.now());
+  }, [state.lastPlayedAt, state.decayDaysCharged]);
+  const dismissDecay = useCallback(() => dispatch({ type: 'dismissDecay' }), []);
 
   const value = useMemo(
-    () => ({ state, addCoins, spendCoins, completeLevel, dailyAvailableInMs, claimDaily, setSound, resetProgress }),
-    [state, addCoins, spendCoins, completeLevel, dailyAvailableInMs, claimDaily, setSound, resetProgress],
+    () => ({ state, addCoins, spendCoins, completeLevel, dailyAvailableInMs, claimDaily, setSound, resetProgress, dismissDecay, decayInMs }),
+    [state, addCoins, spendCoins, completeLevel, dailyAvailableInMs, claimDaily, setSound, resetProgress, dismissDecay, decayInMs],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

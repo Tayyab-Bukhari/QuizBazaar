@@ -69,10 +69,10 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   );
 }
 
-export function CoinBadge({ coins }: { coins: number }) {
+export function CoinBadge({ coins, borderless = false }: { coins: number; borderless?: boolean }) {
   const theme = useTheme();
   return (
-    <View style={[styles.coin, { backgroundColor: theme.surface, borderColor: theme.gold }]}>
+    <View style={[styles.coin, borderless ? styles.coinBorderless : { backgroundColor: theme.surface, borderColor: theme.gold }]}>
       <Icon3D name="coin" size={26} />
       <Text style={[styles.coinText, { color: theme.text }]}>{coins}</Text>
     </View>
@@ -121,6 +121,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 2,
   },
+  coinBorderless: { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0 },
   coinIcon: { fontSize: 18 },
   coinText: { fontSize: 16, fontWeight: '800' },
   heading: { fontSize: 28, fontWeight: '900', marginBottom: spacing.md },
