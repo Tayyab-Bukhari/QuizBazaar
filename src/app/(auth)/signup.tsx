@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Link } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { authErrorMessage } from '@/auth/errors';
 import { useAuth } from '@/auth/AuthContext';
 import { validateEmail, validateName, validatePassword } from '@/auth/validation';
 import { AuthLayout } from '@/components/AuthLayout';
+import { GoogleButton } from '@/components/GoogleButton';
 import { Input, type TextInputHandle } from '@/components/Input';
+import { PasswordStrengthBar } from '@/components/PasswordStrengthBar';
 import { Button } from '@/components/ui';
+import { PRIVACY_POLICY_URL } from '@/config/links';
 import { useTheme } from '@/theme';
 
 type Errors = { name?: string | null; email?: string | null; password?: string | null; confirm?: string | null };
@@ -30,7 +34,7 @@ export default function SignUp() {
     const next: Errors = {
       name: validateName(name),
       email: validateEmail(email),
-      password: validatePassword(password),
+      password: validatePassword(password, name, email),
       confirm: confirm === password ? null : 'Passwords do not match',
     };
     setErrors(next);
@@ -77,15 +81,19 @@ export default function SignUp() {
         label="Password"
         secure
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(value) => {
+          setPassword(value);
+          setErrors((current) => ({ ...current, password: null }));
+        }}
         error={errors.password}
-        placeholder="8+ characters, letters and numbers"
+        placeholder="8+ chars, A-Z, 0-9 and a symbol"
         autoCapitalize="none"
         autoComplete="new-password"
         textContentType="newPassword"
         returnKeyType="next"
         onSubmitEditing={() => confirmRef.current?.focus()}
       />
+      <PasswordStrengthBar password={password} name={name} email={email} showHint={!errors.password} />
       <Input
         ref={confirmRef}
         label="Confirm password"
@@ -100,7 +108,21 @@ export default function SignUp() {
       />
       {formError ? <Text style={{ color: theme.danger, textAlign: 'center' }} accessibilityLiveRegion="polite">{formError}</Text> : null}
 
+      <Text style={{ color: theme.textMuted, textAlign: 'center', fontSize: 12 }}>
+        By signing up you agree to our{' '}
+        <Text
+          accessibilityRole="link"
+          style={{ color: theme.primary, fontWeight: '800' }}
+          onPress={() => { void Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined); }}
+        >
+          Privacy Policy
+        </Text>
+        .
+      </Text>
+
       <Button label={busy ? 'Creating account…' : 'Sign up'} onPress={submit} disabled={busy} />
+
+      <GoogleButton onError={setFormError} disabled={busy} />
 
       <Link href="/login" asChild>
         <Pressable accessibilityRole="link">

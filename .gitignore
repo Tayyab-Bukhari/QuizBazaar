@@ -46,3 +46,4 @@ yarn-error.*
 !.env.example
 scripts/serviceAccountKey.json
 *-firebase-adminsdk-*.json
+.firebase/

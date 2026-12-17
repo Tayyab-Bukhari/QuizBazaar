@@ -5,10 +5,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon3D } from '@/components/Icon3D';
 import { radius, spacing, useTheme } from '@/theme';
 
-export function Screen({ children, bottom }: { children: ReactNode; bottom?: ReactNode }) {
+export function Screen({ children, bottom, safeBottom = false }: {
+  children: ReactNode;
+  bottom?: ReactNode;
+  /** Keeps content above the system navigation bar. Leave off when a tab bar or banner already does. */
+  safeBottom?: boolean;
+}) {
   const theme = useTheme();
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: theme.background }]}>
+    <SafeAreaView edges={safeBottom ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']} style={[styles.screen, { backgroundColor: theme.background }]}>
       <View style={styles.body}>{children}</View>
       {bottom}
     </SafeAreaView>

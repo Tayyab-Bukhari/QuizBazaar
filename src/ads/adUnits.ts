@@ -10,16 +10,20 @@ export type AdUnitKey =
 
 type PerPlatform = { android: string; ios: string };
 
+const PUB = 'ca-app-pub-7517973463724195';
+
 /**
- * REPLACE these placeholders with your real AdMob ad unit IDs before releasing.
- * (AdMob console -> Apps -> your app -> Ad units.) They are only used when __DEV__ is false.
+ * Real AdMob ad units (AdMob console -> Apps -> your app -> Ad units). Only used in release builds
+ * (`__DEV__` is false); development always uses Google's test ads, so you never click your own live ads.
+ * These units were created for the Android app. iOS has no units yet, so it keeps showing test ads
+ * (no revenue, no policy risk) until you create iOS units and paste their IDs below.
  */
 const PRODUCTION: Record<AdUnitKey, PerPlatform> = {
-  banner: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
-  interstitial: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
-  rewarded: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
-  rewardedInterstitial: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
-  native: { android: 'ca-app-pub-XXXX/YYYY', ios: 'ca-app-pub-XXXX/YYYY' },
+  banner: { android: `${PUB}/9631996631`, ios: TestIds.ADAPTIVE_BANNER },
+  interstitial: { android: `${PUB}/1775356218`, ios: TestIds.INTERSTITIAL },
+  rewarded: { android: `${PUB}/4157831186`, ios: TestIds.REWARDED },
+  rewardedInterstitial: { android: `${PUB}/6707972904`, ios: TestIds.REWARDED_INTERSTITIAL },
+  native: { android: `${PUB}/7957621187`, ios: TestIds.NATIVE },
 };
 
 const TEST: Record<AdUnitKey, string> = {

@@ -10,8 +10,12 @@ import {
 import mobileAds, { AdsConsent, MaxAdContentRating } from 'react-native-google-mobile-ads';
 
 /**
- * The app targets school children, so ads are requested as child-directed (COPPA / Google Play Families Policy):
- * no personalised ads, content rating capped at G. Set to false ONLY if your audience is 13+ and you've confirmed it.
+ * DECISION: QuizBazaar is made for children, so every ad request is child-directed (COPPA / Google Play Families Policy):
+ *  - tagForChildDirectedTreatment + tagForUnderAgeOfConsent: no personalised ads, no interest-based targeting
+ *  - maxAdContentRating G: only ads suitable for all ages
+ *  - the AD_ID permission is blocked in app.json, so the advertising ID is never read
+ *  - AdMob is the only ad network (no mediation), and it is on Google's Families self-certified list
+ * Do NOT turn this off unless the audience is changed to 13+ in Play Console as well.
  */
 const CHILD_DIRECTED = true;
 

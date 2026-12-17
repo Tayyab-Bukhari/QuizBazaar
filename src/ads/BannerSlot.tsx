@@ -9,7 +9,7 @@ import { useAds } from './AdsProvider';
 export const BANNER_MAX_HEIGHT = 60;
 
 /**
- * Full-width adaptive banner capped at BANNER_MAX_HEIGHT. Collapses completely when ads aren't ready or the load fails.
+ * Full-width adaptive banner capped at BANNER_MAX_HEIGHT. Shows no ad space when ads aren't ready or the load fails.
  * Never render this on the Quiz screen.
  */
 export function BannerSlot({ inset = true }: { inset?: boolean } = {}) {
@@ -17,7 +17,8 @@ export function BannerSlot({ inset = true }: { inset?: boolean } = {}) {
   const insets = useSafeAreaInsets();
   const [failed, setFailed] = useState(false);
 
-  if (!adsReady || failed) return null;
+  // Without a banner, still reserve the navigation bar area so screen content stays above it.
+  if (!adsReady || failed) return inset ? <View style={{ height: insets.bottom }} /> : null;
   return (
     <View style={[styles.wrap, { paddingBottom: inset ? insets.bottom : 0 }]}>
       <BannerAd

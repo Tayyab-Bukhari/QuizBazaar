@@ -1,34 +1,49 @@
 {
   "project_info": {
-    "project_number": "616436829917",
-    "project_id": "quizbazaar-24d99",
-    "storage_bucket": "quizbazaar-24d99.firebasestorage.app"
+    "project_number": "718764859907",
+    "project_id": "quiz-bazar-f7ea0",
+    "storage_bucket": "quiz-bazar-f7ea0.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:616436829917:android:2735aaf21c98b7b0b59534",
+        "mobilesdk_app_id": "1:718764859907:android:1b5afe9ecc0c99dbb4a436",
         "android_client_info": {
           "package_name": "com.quizbazaar.app"
         }
       },
       "oauth_client": [
         {
-          "client_id": "616436829917-ektouqi8rkujri6gmdc15p88dvkag864.apps.googleusercontent.com",
+          "client_id": "718764859907-ch0dshhv1a0ph98qipq8u7fujcqfv2ab.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.quizbazaar.app",
+            "certificate_hash": "ed082464e7e5eaf44a21df73459aecdd3f78eac3"
+          }
+        },
+        {
+          "client_id": "718764859907-dfad82ulalam7i09g82gme7504d1kj0r.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyDmwU5TwiMN5f1XiToQDj3S2bX5SmhKk7Y"
+          "current_key": "AIzaSyD0MlhRf_rdLfY9dCF9bQHo_Lh2JmN3vGo"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "616436829917-ektouqi8rkujri6gmdc15p88dvkag864.apps.googleusercontent.com",
+              "client_id": "718764859907-dfad82ulalam7i09g82gme7504d1kj0r.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "718764859907-76k524vp182jladm29t9ps6mp48k2otp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.quizbazaar.app"
+              }
             }
           ]
         }

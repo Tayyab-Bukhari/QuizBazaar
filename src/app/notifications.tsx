@@ -20,7 +20,7 @@ export default function Notifications() {
   const { notifications, markAllRead, clearNotifications } = useNotifications();
   useEffect(() => { markAllRead(); }, [markAllRead]);
   return (
-    <Screen>
+    <Screen safeBottom>
       <Header title="Notifications" showBack />
       {notifications.length > 0 ? (
         <Pressable onPress={clearNotifications} accessibilityRole="button" style={styles.clear}><Text style={{ color: theme.primary, fontWeight: '800' }}>Clear all</Text></Pressable>

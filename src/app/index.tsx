@@ -35,7 +35,7 @@ export default function Splash() {
   return (
     <View style={[styles.wrap, { backgroundColor: theme.primary }]}>
       <Animated.View entering={ZoomIn.springify()}>
-        <Logo size={170} />
+        <Logo size={150} style={{ borderWidth: 4, borderColor: '#FFFFFF' }} />
       </Animated.View>
       <Animated.View entering={FadeInDown.delay(250)}>
         <Text style={[styles.title, { color: theme.primaryText }]}>QuizBazaar</Text>

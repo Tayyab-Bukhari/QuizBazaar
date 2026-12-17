@@ -26,6 +26,7 @@ import { useGame } from '@/game/GameContext';
 import { useCatalog } from '@/game/CatalogContext';
 import type { Category, Question } from '@/game/types';
 import { getQuestions } from '@/services/questionService';
+import { track } from '@/services/telemetry';
 import { useQuizSession } from '@/game/useQuizSession';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -136,6 +137,7 @@ function QuizBody({ cat, level, questions }: { cat: Category; level: number; que
     leaving.current = true;
     const { stars, score } = session.result;
     completeLevel(cat.id, level, stars, score);
+    track('level_end', { level_name: `${cat.id}-${level}`, category: cat.id, level, success: stars > 0, stars, score, correct: s.correct, questions: s.total });
     router.replace({
       pathname: '/results',
       params: {

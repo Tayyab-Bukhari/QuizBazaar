@@ -1,12 +1,12 @@
 import { Image, type ImageStyle, type StyleProp } from 'react-native';
 
-/** App logo (question + answer bubbles). Transparent background, works on light and dark. */
+/** App logo: the same artwork as the app icon (owl), with rounded corners. */
 export function Logo({ size = 96, style }: { size?: number; style?: StyleProp<ImageStyle> }) {
   return (
     <Image
-      source={require('../../assets/splash-icon.png')}
+      source={require('../../assets/icon.png')}
       accessibilityLabel="QuizBazaar logo"
-      style={[{ width: size, height: size }, style]}
+      style={[{ width: size, height: size, borderRadius: size * 0.22 }, style]}
       resizeMode="contain"
     />
   );

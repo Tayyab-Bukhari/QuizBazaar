@@ -7,6 +7,7 @@ import { useAds } from '@/ads/AdsProvider';
 import { useAuth } from '@/auth/AuthContext';
 import { Header } from '@/components/Header';
 import { Button, Card, Screen } from '@/components/ui';
+import { ACCOUNT_DELETION_URL, PRIVACY_POLICY_URL } from '@/config/links';
 import { useGame } from '@/game/GameContext';
 import { spacing, useTheme } from '@/theme';
 
@@ -33,16 +34,6 @@ export default function Settings() {
   const { state, setSound, resetProgress } = useGame();
   const { showPrivacyOptions, adsSettled } = useAds();
   const { user, logOut, deleteAccount } = useAuth();
-  const googleOnlyAccount = Boolean(
-    user?.providerData.some((provider) => provider.providerId === 'google.com') &&
-    !user.providerData.some((provider) => provider.providerId === 'password'),
-  );
-
-  const openWebDeletionRequest = () => {
-    void Linking.openURL('https://quizbazaar-24d99.web.app/account-deletion/').catch(() => {
-      setDeleteError('Could not open the deletion request page. Please try again.');
-    });
-  };
 
   useEffect(() => {
     if (!deleteVisible || deleteDeadline === null) return undefined;
@@ -55,12 +46,6 @@ export default function Settings() {
   const openDeleteConfirmation = () => {
     setDeleteError('');
     setDeletePassword('');
-    setDeleteFinalConfirm(false);
-    if (googleOnlyAccount) {
-      setDeleteFinalConfirm(true);
-      setDeleteVisible(true);
-      return;
-    }
     setPuzzleAnswer('');
     setPuzzleNumbers([Math.floor(Math.random() * 8) + 2, Math.floor(Math.random() * 8) + 2]);
     setDeleteCountdown(10);
@@ -128,6 +113,7 @@ export default function Settings() {
 
         <View style={styles.gap}>
           <Button label="Privacy options (ads consent)" variant="secondary" disabled={!adsSettled} onPress={openPrivacy} />
+          <Button label="Privacy policy" variant="secondary" onPress={() => { void Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined); }} />
           <Button label="Reset progress" variant="ghost" onPress={confirmReset} />
           <Button label="Log out" variant="ghost" onPress={confirmLogout} />
         </View>
@@ -156,7 +142,7 @@ export default function Settings() {
           </Pressable>
           <Pressable
             accessibilityRole="link"
-            onPress={openWebDeletionRequest}
+            onPress={() => { void Linking.openURL(ACCOUNT_DELETION_URL).catch(() => setDeleteError('Could not open the deletion request page.')); }}
             style={[styles.webDeleteLink, { backgroundColor: theme.background, borderColor: theme.border }]}
           >
             <View style={styles.webDeleteCopy}>
@@ -236,52 +222,30 @@ export default function Settings() {
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => {
-          if (!deleteBusy) {
-            setDeleteFinalConfirm(false);
-            if (googleOnlyAccount) setDeleteVisible(false);
-          }
-        }}
+        onRequestClose={() => { if (!deleteBusy) setDeleteFinalConfirm(false); }}
       >
         <KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.dialogBackdrop} accessibilityViewIsModal>
             <View style={[styles.dialog, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <Text style={[styles.dialogTitle, { color: theme.text }]}>{googleOnlyAccount ? 'Request deletion online' : 'Are you sure?'}</Text>
-              <Text style={[styles.dialogBody, { color: theme.textMuted }]}>
-                {googleOnlyAccount
-                  ? 'This account uses Google sign-in, which this app no longer supports. We can’t verify and delete this account here. Your account and saved game data have not been deleted. Submit a deletion request on our website to continue.'
-                  : 'Your QuizBazaar account and all saved progress, profile, game history, and leaderboard data will be permanently deleted. This cannot be undone.'}
-              </Text>
+              <Text style={[styles.dialogTitle, { color: theme.text }]}>Are you sure?</Text>
+              <Text style={[styles.dialogBody, { color: theme.textMuted }]}>Your QuizBazaar account and all saved progress, profile, game history, and leaderboard data will be permanently deleted. This cannot be undone.</Text>
               {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
               <View style={styles.dialogActions}>
                 <Button
                   label="Go back"
                   variant="ghost"
                   disabled={deleteBusy}
-                  onPress={() => {
-                    if (googleOnlyAccount) setDeleteVisible(false);
-                    else setDeleteFinalConfirm(false);
-                  }}
+                  onPress={() => setDeleteFinalConfirm(false)}
                   style={styles.actionButton}
                 />
-                {googleOnlyAccount ? (
-                  <Pressable
-                    accessibilityRole="link"
-                    onPress={openWebDeletionRequest}
-                    style={styles.destructiveButton}
-                  >
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.destructiveButtonLabel}>Open request page</Text>
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={deleteBusy}
-                    onPress={() => { void runDeleteAccount(); }}
-                    style={[styles.destructiveButton, deleteBusy && styles.disabledButton]}
-                  >
-                    {deleteBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text numberOfLines={1} adjustsFontSizeToFit style={styles.destructiveButtonLabel}>Delete account</Text>}
-                  </Pressable>
-                )}
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={deleteBusy}
+                  onPress={() => { void runDeleteAccount(); }}
+                  style={[styles.destructiveButton, deleteBusy && styles.disabledButton]}
+                >
+                  {deleteBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text numberOfLines={1} adjustsFontSizeToFit style={styles.destructiveButtonLabel}>Delete account</Text>}
+                </Pressable>
               </View>
             </View>
           </View>

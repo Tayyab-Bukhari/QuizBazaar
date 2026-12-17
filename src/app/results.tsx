@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
-import { isInterstitialLevel } from '@/ads/adFrequency';
 import { BannerSlot } from '@/ads/BannerSlot';
 import { RewardedInterstitialPrompt } from '@/ads/RewardedInterstitialPrompt';
-import { useInterstitialGate } from '@/ads/useInterstitialGate';
+import { useGameInterstitial } from '@/ads/useGameInterstitial';
 import { useRewardedAction } from '@/ads/useRewardedAction';
 import { useAuth } from '@/auth/AuthContext';
 import { useProfile } from '@/auth/ProfileContext';
@@ -31,7 +30,7 @@ export default function Results() {
   const { state, addCoins } = useGame();
   const { getCategory, status } = useCatalog();
   const rewarded = useRewardedAction();
-  const continueAfterInterstitial = useInterstitialGate();
+  const { adPending, adDue } = useGameInterstitial();
   const [doubled, setDoubled] = useState(false);
   const { user } = useAuth();
   const profile = useProfile();
@@ -58,18 +57,23 @@ export default function Results() {
       highestScoreAllTime: Math.max(gained, ...state.scores.map((x) => x.score)),
     });
     let alive = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     submission.current.then(
       (b) => {
         if (!alive || !b) return;
         setBoards(b);
-        timer = setTimeout(() => setBoardOpen(true), 1600); // let the stars land first
       },
       () => {},
     );
-    return () => { alive = false; if (timer) clearTimeout(timer); };
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- submit once per screen; name/score are fixed for this game
   }, [uid]);
+
+  // Pop the leaderboard up once the boards are ready and no interstitial is pending (they never overlap).
+  useEffect(() => {
+    if (!boards || adPending) return;
+    const t = setTimeout(() => setBoardOpen(true), 1600); // let the stars land first
+    return () => clearTimeout(t);
+  }, [boards, adPending]);
 
   // Coins can still change on this screen (double-coins ad, bonus prompt): keep today's stored balance current.
   const playDay = useRef(dayKey());
@@ -93,7 +97,7 @@ export default function Results() {
   const goQuiz = (lvl: number) =>
     router.replace({ pathname: '/quiz', params: { category: cat.id, level: String(lvl) } });
 
-  const onNext = () => continueAfterInterstitial(state.levelsCompleted, () => goQuiz(level + 1));
+  const onNext = () => goQuiz(level + 1);
 
   const shownCoins = doubled ? coins * 2 : coins;
 
@@ -181,7 +185,7 @@ export default function Results() {
       ) : null}
 
       <RewardedInterstitialPrompt
-        enabled={passed && !isInterstitialLevel(state.levelsCompleted)}
+        enabled={passed && !adDue && !adPending}
         onReward={onBonus}
       />
     </Screen>

@@ -1,22 +1,26 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 /**
- * All ad frequency-capping rules live here.
- * State is in-memory on purpose: caps reset per app session, which is the safe (less aggressive) side
- * only for the timestamps; the "every 3rd level" rule uses the persisted completed-level counter.
+ * Interstitial rule: after every 3rd finished game (won OR lost) a full-screen ad is shown automatically
+ * on the results screen. The counter is saved on the device so it survives app restarts.
  */
-export const INTERSTITIAL_EVERY_N_LEVELS = 3;
-export const INTERSTITIAL_MIN_GAP_MS = 2 * 60 * 1000;
+export const INTERSTITIAL_EVERY_N_GAMES = 3;
 
-let lastInterstitialAt = 0;
+const KEY = 'qb:ads:finishedGames';
 
-export const markInterstitialShown = (now = Date.now()) => { lastInterstitialAt = now; };
-
-/** True when this completed-level count is one that should trigger an interstitial (3, 6, 9, ...). */
-export const isInterstitialLevel = (levelsCompleted: number) =>
-  levelsCompleted > 0 && levelsCompleted % INTERSTITIAL_EVERY_N_LEVELS === 0;
-
-export function canShowInterstitial(levelsCompleted: number, now = Date.now()): boolean {
-  return (
-    isInterstitialLevel(levelsCompleted) &&
-    now - lastInterstitialAt >= INTERSTITIAL_MIN_GAP_MS
-  );
+/** Counts one more finished game and returns the new total. */
+export async function registerFinishedGame(): Promise<number> {
+  let next = 1;
+  try {
+    const raw = await AsyncStorage.getItem(KEY);
+    next = (Number.parseInt(raw ?? '0', 10) || 0) + 1;
+    await AsyncStorage.setItem(KEY, String(next));
+  } catch {
+    // counter is best effort
+  }
+  return next;
 }
+
+/** True for the 3rd, 6th, 9th ... finished game. */
+export const isInterstitialGame = (finishedGames: number) =>
+  finishedGames > 0 && finishedGames % INTERSTITIAL_EVERY_N_GAMES === 0;

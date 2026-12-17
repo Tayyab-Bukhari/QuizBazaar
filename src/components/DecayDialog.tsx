@@ -5,20 +5,15 @@ import { Icon3D } from '@/components/Icon3D';
 import { CoinsFlyAway } from '@/components/CoinsFlyAway';
 import { Button } from '@/components/ui';
 import { useGame } from '@/game/GameContext';
-import { playerRank } from '@/game/logic';
 import { radius, spacing, useTheme } from '@/theme';
 
 /** Friendly "we missed you" pop-up shown when coins were taken for not playing for 24 hours. */
-export function DecayDialog({ preview = false, onClosePreview }: { preview?: boolean; onClosePreview?: () => void }) {
+export function DecayDialog() {
   const theme = useTheme();
   const router = useRouter();
   const { state, dismissDecay } = useGame();
-  // `preview` shows a sample pop-up for testing without touching the player's coins.
-  const sampleAmount = playerRank(state.levelsCompleted).decayPerDay;
-  const n = preview
-    ? { amount: sampleAmount, days: 1, rank: playerRank(state.levelsCompleted).name }
-    : state.decayNotice;
-  const close = preview ? (onClosePreview ?? (() => {})) : dismissDecay;
+  const n = state.decayNotice;
+  const close = dismissDecay;
   const coinsAfter = state.coins;
   return (
     <Modal visible={!!n} transparent animationType="none" statusBarTranslucent onRequestClose={close}>

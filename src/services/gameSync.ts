@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { logError } from './telemetry';
 import { dayKey, recordDailyGame, type GameSummary } from './dailyStatsService';
 import { bumpAllTime, bumpWindow, loadBoards, type Boards } from './leaderboardService';
 import { withAccountWrite } from './accountDeletionGuard';
@@ -91,7 +92,7 @@ export async function submitGame(uid: string, name: string, base: GameBase): Pro
   return withAccountWrite(uid, async () => {
     const item: Pending = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, uid, name, date: dayKey(), base };
     await save([...(await load()), item]);
-    return serial(() => process(item)).catch(() => null);
+    return serial(() => process(item)).catch((e) => { logError(e, 'submitGame failed (queued for retry)'); return null; });
   }).catch(() => null);
 }
 

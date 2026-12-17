@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdsProvider } from '@/ads/AdsProvider';
@@ -8,6 +8,7 @@ import { ProfileProvider } from '@/auth/ProfileContext';
 import { CatalogProvider } from '@/game/CatalogContext';
 import { GameProvider } from '@/game/GameContext';
 import { NotificationProvider } from '@/game/NotificationContext';
+import { initTelemetry, setTelemetryUser, trackScreen } from '@/services/telemetry';
 import { ThemeProvider, useThemeChoice } from '@/theme';
 
 /**
@@ -43,6 +44,18 @@ function AuthGate() {
   return null;
 }
 
+/** Sends the screen name to Analytics and tags analytics/crash reports with the signed-in user's uid. */
+function TelemetryGate() {
+  const { user, status } = useAuth();
+  const pathname = usePathname();
+  const uid = status === 'verified' && user ? user.uid : null;
+
+  useEffect(() => { initTelemetry(); }, []);
+  useEffect(() => { setTelemetryUser(uid); }, [uid]);
+  useEffect(() => { trackScreen(pathname === '/' ? 'splash' : pathname); }, [pathname]);
+  return null;
+}
+
 function ThemedStatusBar() {
   const { dark } = useThemeChoice();
   return <StatusBar style={dark ? 'light' : 'dark'} />;
@@ -60,6 +73,7 @@ export default function RootLayout() {
             <AdsProvider>
               <ThemedStatusBar />
               <AuthGate />
+              <TelemetryGate />
               <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
             </AdsProvider>
           </CatalogProvider>

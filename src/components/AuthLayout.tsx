@@ -50,7 +50,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   }, [revealInput]);
 
   return (
-    <Screen>
+    <Screen safeBottom={!keyboardVisible}>
       <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <AuthInputContext.Provider value={revealInput}>
           <ScrollView
@@ -62,7 +62,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             scrollEventThrottle={16}
             onScroll={(event) => { scrollOffset.current = event.nativeEvent.contentOffset.y; }}
           >
-            <Logo size={keyboardVisible ? 48 : 88} style={[styles.logo, keyboardVisible && styles.logoWithKeyboard]} />
+            <Logo size={keyboardVisible ? 48 : 80} style={[styles.logo, keyboardVisible && styles.logoWithKeyboard]} />
             <Text accessibilityRole="header" style={[styles.brand, keyboardVisible && styles.brandWithKeyboard, { color: theme.primary }]}>QuizBazaar</Text>
             <Text style={[styles.title, keyboardVisible && styles.titleWithKeyboard, { color: theme.text }]}>{title}</Text>
             {subtitle ? <Text style={[styles.sub, keyboardVisible && styles.subWithKeyboard, { color: theme.textMuted }]}>{subtitle}</Text> : null}
@@ -76,15 +76,15 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: spacing.lg },
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: spacing.md },
   scrollWithKeyboard: { justifyContent: 'flex-start', paddingVertical: spacing.sm },
   logo: { alignSelf: 'center' },
   logoWithKeyboard: { marginBottom: 0 },
-  brand: { fontSize: 21, fontWeight: '900', textAlign: 'center', marginTop: spacing.xs, letterSpacing: 0.3 },
+  brand: { fontSize: 21, fontWeight: '900', textAlign: 'center', marginTop: spacing.sm, letterSpacing: 0.3 },
   brandWithKeyboard: { fontSize: 16, marginTop: 0 },
   title: { fontSize: 30, fontWeight: '900', textAlign: 'center', marginTop: spacing.xs },
   titleWithKeyboard: { fontSize: 24, marginTop: 0 },
   sub: { textAlign: 'center', marginTop: 4 },
   subWithKeyboard: { marginTop: 0 },
-  form: { marginTop: spacing.lg, gap: spacing.md },
+  form: { marginTop: spacing.md, gap: 12 },
 });
