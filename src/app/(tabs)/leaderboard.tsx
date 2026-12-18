@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import { NativeAdCard } from '@/ads/NativeAdCard';
 import { useAuth } from '@/auth/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,7 +10,7 @@ import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/EmptyState';
 import { OfflineNotice, Skeleton } from '@/components/Feedback';
 import { Header } from '@/components/Header';
-import { Card, Screen } from '@/components/ui';
+import { Screen } from '@/components/ui';
 import { loadCommunity, type BoardEntry, type BoardKind, type Community } from '@/services/leaderboardService';
 import { withAccountWrite } from '@/services/accountDeletionGuard';
 import { useNotifications } from '@/game/NotificationContext';
@@ -19,10 +19,9 @@ import { radius, spacing, useTheme } from '@/theme';
 type Item = { kind: 'row'; rank: number; entry: BoardEntry } | { kind: 'ad'; key: string };
 const TAB_LABEL: Record<BoardKind, string> = { day: 'Daily', week: 'Weekly', all: 'All Time' };
 const AD_AFTER = 3; // ad after the 3rd listed player
-/** Tree layout at the top: 1 player, then 2, then 3. Everyone after them is a vertical list. */
-const TREE_ROWS = [1, 2, 3];
-const TREE_SIZE = TREE_ROWS.reduce((a, b) => a + b, 0);
-const AVATAR_BY_ROW = [76, 60, 52];
+/** The top three stand on a podium; everyone after them is a vertical list. */
+const PODIUM_SIZE = 3;
+const MEDAL = { 1: '#F5B301', 2: '#B9C3CF', 3: '#D68A4A' } as const;
 
 export default function Ranks() {
   const theme = useTheme();
@@ -91,9 +90,9 @@ export default function Ranks() {
   };
 
   const items: Item[] = [];
-  const tree = data?.entries.slice(0, TREE_SIZE) ?? [];
-  data?.entries.slice(TREE_SIZE).forEach((entry, i) => {
-    items.push({ kind: 'row', rank: TREE_SIZE + i + 1, entry });
+  const podium = data?.entries.slice(0, PODIUM_SIZE) ?? [];
+  data?.entries.slice(PODIUM_SIZE).forEach((entry, i) => {
+    items.push({ kind: 'row', rank: PODIUM_SIZE + i + 1, entry });
     if (i + 1 === AD_AFTER) items.push({ kind: 'ad', key: 'native-ad' });
   });
   const meOutside = data?.me && data.me.rank > data.entries.length ? data.me : null;
@@ -101,16 +100,16 @@ export default function Ranks() {
   return (
     <Screen>
       <Header title="Ranks" showBack={false} />
-      <View style={[styles.tabs, { backgroundColor: theme.secondary }]}>
+      <View style={[styles.tabs, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         {(['day', 'week', 'all'] as const).map((k) => (
           <Pressable
             key={k}
             onPress={() => switchTab(k)}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab === k }}
-            style={[styles.tab, tab === k && { backgroundColor: 'rgba(255,255,255,0.28)' }]}
+            style={[styles.tab, tab === k && { backgroundColor: theme.secondary }]}
           >
-            <Text style={styles.tabText}>{TAB_LABEL[k]}</Text>
+            <Text style={[styles.tabText, { color: tab === k ? '#FFFFFF' : theme.textMuted }]}>{TAB_LABEL[k]}</Text>
           </Pressable>
         ))}
       </View>
@@ -127,14 +126,18 @@ export default function Ranks() {
           refreshing={refreshing}
           onRefresh={onRefresh}
           ListHeaderComponent={
-            <View>
-              {data?.me ? (
-                <Text style={[styles.summary, { color: theme.textMuted }]}>
-                  Your rank: <Text style={{ color: theme.primary, fontWeight: '900' }}>#{data.me.rank}</Text> · {data.me.score} pts
-                </Text>
-              ) : null}
-              <Tree entries={tree} myUid={uid} myPhoto={profile.photo} />
-            </View>
+            podium.length > 0 ? (
+              <View style={[styles.hero, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                {data?.me ? (
+                  <View style={styles.myRank}>
+                    <Text style={[styles.myRankText, { color: theme.textMuted }]}>Your rank</Text>
+                    <Text style={[styles.myRankValue, { color: theme.primary }]}>#{data.me.rank}</Text>
+                    <Text style={[styles.myRankText, { color: theme.textMuted }]}>· {data.me.score} pts</Text>
+                  </View>
+                ) : null}
+                <Podium entries={podium} myUid={uid} myPhoto={profile.photo} />
+              </View>
+            ) : undefined
           }
           ListEmptyComponent={
             data && data.entries.length === 0 ? <EmptyState
@@ -159,48 +162,42 @@ export default function Ranks() {
   );
 }
 
-/** Top players as a tree: 1 on top, then 2, then 3. */
-function Tree({ entries, myUid, myPhoto }: { entries: BoardEntry[]; myUid: string; myPhoto: string | null }) {
-  if (entries.length === 0) return null;
+/** Top three on a podium: 2nd on the left, 1st in the middle (tallest), 3rd on the right. */
+function Podium({ entries, myUid, myPhoto }: { entries: BoardEntry[]; myUid: string; myPhoto: string | null }) {
+  const order = [1, 0, 2].filter((i) => entries[i]);
   return (
-    <View style={styles.tree}>
-      {TREE_ROWS.map((count, r) => {
-        const start = TREE_ROWS.slice(0, r).reduce((a, b) => a + b, 0);
-        const row = entries.slice(start, start + count);
-        if (row.length === 0) return null;
-        return (
-          <View key={r} style={styles.treeRow}>
-            {row.map((e, i) => (
-              <TreeNode
-                key={e.uid}
-                entry={e}
-                rank={start + i + 1}
-                size={AVATAR_BY_ROW[r]}
-                me={e.uid === myUid}
-                photo={e.uid === myUid ? myPhoto : null}
-              />
-            ))}
-          </View>
-        );
-      })}
+    <View style={styles.podium}>
+      {order.map((i) => (
+        <PodiumSpot
+          key={entries[i].uid}
+          entry={entries[i]}
+          rank={i + 1}
+          me={entries[i].uid === myUid}
+          photo={entries[i].uid === myUid ? myPhoto : null}
+        />
+      ))}
     </View>
   );
 }
 
-function TreeNode({ entry, rank, size, me, photo }: { entry: BoardEntry; rank: number; size: number; me: boolean; photo: string | null }) {
+function PodiumSpot({ entry, rank, me, photo }: { entry: BoardEntry; rank: 1 | 2 | 3 | number; me: boolean; photo: string | null }) {
   const theme = useTheme();
-  const ring = rank === 1 ? theme.gold : rank <= 3 ? theme.primary : theme.secondary;
+  const color = MEDAL[rank as 1 | 2 | 3];
+  const size = rank === 1 ? 58 : 46;
+  const height = rank === 1 ? 62 : rank === 2 ? 46 : 34;
   return (
-    <Animated.View entering={ZoomIn.delay(rank * 80).springify()} style={styles.node}>
-      {rank === 1 ? <Text style={styles.crown}>👑</Text> : null}
-      <View style={[styles.ring, { borderColor: me ? theme.text : ring, width: size + 10, height: size + 10, borderRadius: size }]}>
+    <Animated.View entering={FadeInUp.delay(rank * 110).springify().damping(14)} style={styles.spot}>
+      {rank === 1 ? <Text style={styles.crown}>👑</Text> : <View style={styles.crownGap} />}
+      <View style={[styles.ring, { borderColor: color, width: size + 10, height: size + 10, borderRadius: size }]}>
         <Avatar name={entry.name} photo={photo} size={size} />
-        <View style={[styles.badge, { backgroundColor: ring }]}>
-          <Text style={styles.badgeText}>{rank}</Text>
-        </View>
       </View>
-      <Text style={{ color: theme.text, fontWeight: '800', maxWidth: 100 }} numberOfLines={1}>{me ? 'You' : entry.name}</Text>
-      <Text style={{ color: theme.primary, fontWeight: '900' }}>{entry.score}</Text>
+      <Text style={[styles.spotName, { color: theme.text }]} numberOfLines={1}>{me ? 'You' : entry.name}</Text>
+      <View style={[styles.scorePill, { backgroundColor: theme.surface }]}>
+        <Text style={[styles.scoreText, { color: theme.primary }]}>{entry.score}</Text>
+      </View>
+      <View style={[styles.block, { height, backgroundColor: color }]}>
+        <Text style={[styles.blockText, { color: rank === 1 ? '#5A3C00' : '#2B2B2B' }]}>{rank}</Text>
+      </View>
     </Animated.View>
   );
 }
@@ -208,33 +205,49 @@ function TreeNode({ entry, rank, size, me, photo }: { entry: BoardEntry; rank: n
 function Row({ rank, entry, me, photo, pinned }: { rank: number; entry: BoardEntry; me: boolean; photo: string | null; pinned?: boolean }) {
   const theme = useTheme();
   return (
-    <Card style={[styles.row, me && { borderColor: theme.primary, borderWidth: 2 }, pinned && { marginTop: spacing.sm }]}>
-      <View style={styles.rank}>
-        <Text style={{ color: theme.textMuted, fontWeight: '900', fontSize: 18 }}>#{rank}</Text>
+    <View
+      style={[
+        styles.row,
+        { backgroundColor: me ? theme.primary + '22' : theme.surface, borderColor: me ? theme.primary : theme.border },
+        pinned && { marginTop: spacing.sm },
+      ]}
+    >
+      <View style={[styles.rankCircle, { backgroundColor: me ? theme.primary : theme.secondary + '22' }]}>
+        <Text style={{ color: me ? theme.primaryText : theme.secondary, fontWeight: '900', fontSize: rank > 99 ? 11 : 13 }}>{rank}</Text>
       </View>
-      <Avatar name={entry.name} photo={photo} size={40} />
+      <Avatar name={entry.name} photo={photo} size={36} />
       <View style={styles.flex}>
-        <Text style={{ color: theme.text, fontWeight: '800' }} numberOfLines={1}>{me ? `${entry.name} (You)` : entry.name}</Text>
+        <Text style={{ color: theme.text, fontWeight: '800', fontSize: 15 }} numberOfLines={1}>{me ? `${entry.name} (You)` : entry.name}</Text>
       </View>
-      <Text style={{ color: theme.primary, fontWeight: '900', fontSize: 18 }}>{entry.score}</Text>
-    </Card>
+      <View style={styles.rowScore}>
+        <Text style={{ color: theme.primary, fontWeight: '900', fontSize: 16 }}>{entry.score}</Text>
+        <Text style={{ color: theme.textMuted, fontWeight: '700', fontSize: 11 }}>pts</Text>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', borderRadius: radius.pill, padding: 4, marginBottom: spacing.sm },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.pill },
-  tabText: { color: '#FFFFFF', fontWeight: '800' },
+  tabs: { flexDirection: 'row', borderRadius: radius.pill, padding: 4, marginBottom: spacing.md, borderWidth: 2, borderBottomWidth: 4 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: radius.pill },
+  tabText: { fontWeight: '900', fontSize: 14 },
   list: { gap: spacing.sm, paddingBottom: spacing.lg },
-  summary: { textAlign: 'center', fontWeight: '700', marginBottom: spacing.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  hero: { borderRadius: radius.md, borderWidth: 1.5, paddingTop: spacing.sm, paddingHorizontal: spacing.md, marginBottom: spacing.sm, overflow: 'hidden' },
+  myRank: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 2, borderRadius: radius.pill },
+  myRankText: { fontWeight: '700', fontSize: 12 },
+  myRankValue: { fontWeight: '900', fontSize: 15 },
+  podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.sm, marginTop: 2 },
+  spot: { flex: 1, alignItems: 'center', gap: 4 },
+  crown: { fontSize: 20, marginBottom: -6 },
+  crownGap: { height: 14 },
+  ring: { borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  spotName: { fontWeight: '800', fontSize: 13, maxWidth: 100, marginTop: 2 },
+  scorePill: { paddingHorizontal: 8, paddingVertical: 1, borderRadius: radius.pill },
+  scoreText: { fontWeight: '900', fontSize: 13 },
+  block: { alignSelf: 'stretch', borderTopLeftRadius: 10, borderTopRightRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 3 },
+  blockText: { fontSize: 20, fontWeight: '900' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2, paddingVertical: 6, paddingHorizontal: spacing.sm + 4, borderRadius: radius.md, borderWidth: 2, borderBottomWidth: 4 },
   flex: { flex: 1 },
-  rank: { width: 44, alignItems: 'center', justifyContent: 'center' },
-  tree: { gap: spacing.md, marginBottom: spacing.md, alignItems: 'center' },
-  treeRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg },
-  node: { alignItems: 'center', gap: 2, minWidth: 90 },
-  crown: { fontSize: 26, marginBottom: -6 },
-  ring: { borderWidth: 4, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', bottom: -8, minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
-  badgeText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
+  rankCircle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  rowScore: { alignItems: 'flex-end' },
 });

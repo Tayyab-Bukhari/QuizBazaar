@@ -6,7 +6,7 @@ import { Button } from '@/components/ui';
 import { spacing, useTheme } from '@/theme';
 
 /** "or" divider + Continue with Google. Reports errors through onError; a dismissed picker is silent. */
-export function GoogleButton({ onError, disabled }: { onError: (message: string | null) => void; disabled?: boolean }) {
+export function GoogleButton({ onError, disabled, remember = true }: { onError: (message: string | null) => void; disabled?: boolean; remember?: boolean }) {
   const theme = useTheme();
   const { logInWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -16,7 +16,7 @@ export function GoogleButton({ onError, disabled }: { onError: (message: string 
     setBusy(true);
     onError(null);
     try {
-      await logInWithGoogle(); // on success the route gate moves to Home
+      await logInWithGoogle(remember); // on success the route gate moves to Home
     } catch (e) {
       onError(authErrorMessage(e));
     } finally {

@@ -162,11 +162,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const amount = Math.min(previous.coins, days * playerRank(previous.levelsCompleted).decayPerDay);
       if (amount > 0) addNotification({ kind: 'decay', title: 'Coins decayed', message: `${amount} coins were deducted after ${days} inactive ${days === 1 ? 'day' : 'days'}.` }, `decay-${state.lastPlayedAt}-${state.decayDaysCharged}`);
     }
-    if (state.levelsCompleted !== previous.levelsCompleted) {
-      const unlocked = ACHIEVEMENTS.filter((achievement) => !achievement.unlocked({ ...previous, hydrated: true, decayNotice: null }) && achievement.unlocked(state));
-      for (const achievement of unlocked) {
+    for (const achievement of ACHIEVEMENTS) {
+      if (!achievement.unlocked({ ...previous, hydrated: true, decayNotice: null }) && achievement.unlocked(state)) {
         addNotification({ kind: 'general', title: `Achievement unlocked: ${achievement.title}`, message: achievement.description }, `achievement-${achievement.id}`);
       }
+    }
+    if (state.levelsCompleted !== previous.levelsCompleted) {
       if (state.levelsCompleted > previous.levelsCompleted) {
         addNotification({ kind: 'general', title: 'Level completed', message: `You have completed ${state.levelsCompleted} levels so far.` }, `levels-completed-${state.levelsCompleted}`);
       }

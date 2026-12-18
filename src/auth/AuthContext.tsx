@@ -25,6 +25,7 @@ import {
 import { auth } from '@/firebase/config';
 import { getGoogleIdToken, googleSignOut } from './googleSignIn';
 import { track } from '@/services/telemetry';
+import { loadRememberChoice, saveRememberChoice } from './rememberMe';
 import { normalizeEmail } from './validation';
 import { clearLocalAccountData, deleteAccountData } from '@/services/accountDeletionService';
 
@@ -40,9 +41,10 @@ interface AuthContextValue {
   status: AuthStatus;
   user: User | null;
   signUp: (name: string, email: string, password: string) => Promise<void>;
-  logIn: (email: string, password: string) => Promise<void>;
+  /** `remember` false = sign the user out the next time the app is opened. */
+  logIn: (email: string, password: string, remember?: boolean) => Promise<void>;
   /** Resolves false if the user dismissed the Google account picker. */
-  logInWithGoogle: () => Promise<boolean>;
+  logInWithGoogle: (remember?: boolean) => Promise<boolean>;
   logOut: () => Promise<void>;
   deleteAccount: (password?: string) => Promise<void>;
   resendVerification: () => Promise<void>;
@@ -60,14 +62,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
 
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, (u) => {
-        setUser(u);
-        setStatus(statusOf(u));
-      }),
-    [],
-  );
+  useEffect(() => {
+    let first = true;
+    return onAuthStateChanged(auth, (u) => {
+      const restored = first;
+      first = false;
+      // The first event after launch is the restored session. If the user chose not to be remembered, end it.
+      if (restored && u) {
+        void loadRememberChoice().then(async (choice) => {
+          if (!choice.remember) {
+            await fbSignOut(auth).catch(() => undefined);
+            await googleSignOut().catch(() => undefined);
+            setUser(null);
+            setStatus('signedOut');
+          } else {
+            setUser(u);
+            setStatus(statusOf(u));
+          }
+        });
+        return;
+      }
+      setUser(u);
+      setStatus(statusOf(u));
+    });
+  }, []);
 
   const signUp = useCallback(async (name: string, email: string, password: string) => {
     const cred = await createUserWithEmailAndPassword(auth, normalizeEmail(email), password);
@@ -75,22 +93,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // If this fails (offline), the user can resend from the verification screen.
     await sendEmailVerification(cred.user).catch(() => undefined);
     // Account is created and signed in but unverified -> status flips to 'unverified'.
+    void saveRememberChoice(true, email);
     setUser(cred.user);
     setStatus('unverified');
     track('sign_up', { method: 'password' });
   }, []);
 
-  const logIn = useCallback(async (email: string, password: string) => {
+  const logIn = useCallback(async (email: string, password: string, remember = true) => {
     const cred = await signInWithEmailAndPassword(auth, normalizeEmail(email), password);
+    await saveRememberChoice(remember, normalizeEmail(email));
     setUser(cred.user);
     setStatus(statusOf(cred.user));
     track('login', { method: 'password' });
   }, []);
 
-  const logInWithGoogle = useCallback(async () => {
+  const logInWithGoogle = useCallback(async (remember = true) => {
     const idToken = await getGoogleIdToken();
     if (!idToken) return false;
     const cred = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    await saveRememberChoice(remember, '');
     // Google accounts come with a verified email, so this goes straight to 'verified'.
     setUser(cred.user);
     setStatus(statusOf(cred.user));

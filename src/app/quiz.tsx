@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { playCorrect, playWrong, startMusic, stopMusic } from '@/audio/sound';
 import { useRewardedAction } from '@/ads/useRewardedAction';
 import { Header } from '@/components/Header';
 import { Icon3D } from '@/components/Icon3D';
@@ -98,9 +99,21 @@ function QuizBody({ cat, level, questions }: { cat: Category; level: number; que
     if (game.soundOn) void Haptics.notificationAsync(type);
   };
 
-  // Haptic on timeout
+  // Light background music while the quiz is on screen (pauses during an opt-in ad or when sound is off).
+  const musicOn = game.soundOn && !rewarded.showing;
   useEffect(() => {
-    if (s.selected === -1) haptic(Haptics.NotificationFeedbackType.Warning);
+    if (!musicOn) return;
+    startMusic();
+    const sub = AppState.addEventListener('change', (next) => (next === 'active' ? startMusic() : stopMusic()));
+    return () => { sub.remove(); stopMusic(); };
+  }, [musicOn]);
+
+  // Haptic and sound on timeout
+  useEffect(() => {
+    if (s.selected === -1) {
+      haptic(Haptics.NotificationFeedbackType.Warning);
+      if (game.soundOn) playWrong();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.selected, s.index]);
 
@@ -127,6 +140,7 @@ function QuizBody({ cat, level, questions }: { cat: Category; level: number; que
       shake.set(withSequence(withTiming(-8, { duration: 50 }), withTiming(8, { duration: 80 }), withTiming(0, { duration: 50 })));
     }
     haptic(ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
+    if (game.soundOn) (ok ? playCorrect : playWrong)();
   };
 
   // Level finished -> save and go to results (once)

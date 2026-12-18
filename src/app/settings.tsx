@@ -5,7 +5,9 @@ import * as Linking from 'expo-linking';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAds } from '@/ads/AdsProvider';
 import { useAuth } from '@/auth/AuthContext';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Header } from '@/components/Header';
+import type { Icon3DName } from '@/components/Icon3D';
 import { Button, Card, Screen } from '@/components/ui';
 import { ACCOUNT_DELETION_URL, PRIVACY_POLICY_URL } from '@/config/links';
 import { useGame } from '@/game/GameContext';
@@ -29,6 +31,7 @@ export default function Settings() {
     title: string;
     message: string;
     confirmLabel: string;
+    icon?: Icon3DName;
     onConfirm: () => void;
   } | null>(null);
   const { state, setSound, resetProgress } = useGame();
@@ -63,15 +66,17 @@ export default function Settings() {
 
   const confirmReset = () => setConfirmation({
     title: 'Reset progress?',
-    message: 'Coins, levels, stars and scores will be erased.',
-    confirmLabel: 'Reset',
+    message: 'Coins, levels, stars and scores will be erased. This cannot be undone.',
+    icon: 'emptyBox',
+    confirmLabel: 'Yes, reset',
     onConfirm: resetProgress,
   });
 
   const confirmLogout = () => setConfirmation({
-    title: 'Log out?',
-    message: 'Your progress is saved to your account.',
-    confirmLabel: 'Log out',
+    title: 'Leaving already?',
+    message: 'Your progress is saved to your account. Log back in any time to pick up where you stopped.',
+    icon: 'owl',
+    confirmLabel: 'Yes, log out',
     onConfirm: () => { void logOut(); },
   });
 
@@ -93,14 +98,10 @@ export default function Settings() {
     <Screen>
       <ScrollView
         style={styles.settingsScroll}
-        contentContainerStyle={[styles.settingsContent, { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.xl }]}
+        contentContainerStyle={[styles.settingsContent, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.lg }]}
         showsVerticalScrollIndicator={false}
       >
         <Header title="Settings" />
-        <Card style={[styles.about, { marginBottom: spacing.md }]}>
-          <Text style={[styles.label, { color: theme.text }]}>{user?.displayName ?? 'Account'}</Text>
-          <Text style={{ color: theme.textMuted }}>{user?.email}</Text>
-        </Card>
         <Card style={styles.row}>
           <Text style={[styles.label, { color: theme.text }]}>Sound & haptics</Text>
           <Switch
@@ -114,8 +115,10 @@ export default function Settings() {
         <View style={styles.gap}>
           <Button label="Privacy options (ads consent)" variant="secondary" disabled={!adsSettled} onPress={openPrivacy} />
           <Button label="Privacy policy" variant="secondary" onPress={() => { void Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined); }} />
-          <Button label="Reset progress" variant="ghost" onPress={confirmReset} />
-          <Button label="Log out" variant="ghost" onPress={confirmLogout} />
+          <View style={styles.buttonRow}>
+            <Button label="Reset progress" variant="ghost" onPress={confirmReset} style={styles.half} />
+            <Button label="Log out" variant="ghost" onPress={confirmLogout} style={styles.half} />
+          </View>
         </View>
 
         <Card style={[styles.about, styles.sectionCard]}>
@@ -133,24 +136,26 @@ export default function Settings() {
         <Card style={[styles.about, styles.sectionCard]}>
           <Text style={[styles.label, { color: theme.danger }]}>Delete your account</Text>
           <Text style={{ color: theme.textMuted }}>Permanently delete your account and saved game data. If you can’t access the app, request deletion on the web.</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={openDeleteConfirmation}
-            style={[styles.settingsDeleteButton, { backgroundColor: theme.danger }]}
-          >
-            <Text style={styles.settingsDeleteLabel}>Delete account</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => { void Linking.openURL(ACCOUNT_DELETION_URL).catch(() => setDeleteError('Could not open the deletion request page.')); }}
-            style={[styles.webDeleteLink, { backgroundColor: theme.background, borderColor: theme.border }]}
-          >
-            <View style={styles.webDeleteCopy}>
-              <Text style={[styles.webDeleteTitle, { color: theme.text }]}>Can’t access the app?</Text>
-              <Text style={[styles.webDeleteSubtitle, { color: theme.textMuted }]}>Request account deletion on the web</Text>
-            </View>
-            <Text style={[styles.webDeleteArrow, { color: theme.primary }]}>↗</Text>
-          </Pressable>
+          <View style={styles.deleteRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={openDeleteConfirmation}
+              style={[styles.settingsDeleteButton, { backgroundColor: theme.danger }]}
+            >
+              <Text style={styles.settingsDeleteLabel}>Delete account</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => { void Linking.openURL(ACCOUNT_DELETION_URL).catch(() => setDeleteError('Could not open the deletion request page.')); }}
+              style={[styles.webDeleteLink, { backgroundColor: theme.background, borderColor: theme.border }]}
+            >
+              <View style={styles.webDeleteCopy}>
+                <Text numberOfLines={1} style={[styles.webDeleteTitle, { color: theme.text }]}>Can’t access app?</Text>
+                <Text numberOfLines={2} style={[styles.webDeleteSubtitle, { color: theme.textMuted }]}>Request deletion on the web</Text>
+              </View>
+              <Text style={[styles.webDeleteArrow, { color: theme.primary }]}>↗</Text>
+            </Pressable>
+          </View>
         </Card>
       </ScrollView>
 
@@ -270,68 +275,51 @@ export default function Settings() {
         </View>
       </Modal>
 
-      <Modal
+      <ConfirmDialog
         visible={confirmation !== null}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setConfirmation(null)}
-      >
-        {confirmation ? (
-          <View style={styles.dialogBackdrop} accessibilityViewIsModal>
-            <View style={[styles.dialog, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <Text style={[styles.dialogTitle, { color: theme.text }]}>{confirmation.title}</Text>
-              <Text style={[styles.dialogBody, { color: theme.textMuted }]}>{confirmation.message}</Text>
-              <View style={styles.dialogActions}>
-                <Button
-                  label="Cancel"
-                  variant="ghost"
-                  onPress={() => setConfirmation(null)}
-                  style={styles.actionButton}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    const onConfirm = confirmation.onConfirm;
-                    setConfirmation(null);
-                    onConfirm();
-                  }}
-                  style={styles.destructiveButton}
-                >
-                  <Text style={styles.destructiveButtonLabel}>{confirmation.confirmLabel}</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        ) : null}
-      </Modal>
+        title={confirmation?.title ?? ''}
+        message={confirmation?.message ?? ''}
+        icon={confirmation?.icon}
+        confirmLabel={confirmation?.confirmLabel ?? ''}
+        onCancel={() => setConfirmation(null)}
+        onConfirm={() => {
+          const onConfirm = confirmation?.onConfirm;
+          setConfirmation(null);
+          onConfirm?.();
+        }}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   settingsScroll: { flex: 1 },
-  settingsContent: { paddingBottom: spacing.xl },
+  settingsContent: { paddingBottom: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { fontSize: 17, fontWeight: '800' },
-  gap: { gap: spacing.sm, marginVertical: spacing.md },
+  gap: { gap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.sm },
+  buttonRow: { flexDirection: 'row', gap: spacing.sm },
+  half: { flex: 1 },
   about: { gap: spacing.xs },
-  sectionCard: { marginTop: spacing.md },
+  sectionCard: { marginTop: spacing.sm },
   companyLink: { fontWeight: '800', textDecorationLine: 'underline' },
+  deleteRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'stretch', marginTop: 2 },
   settingsDeleteButton: {
-    minHeight: 56,
+    flex: 1,
+    minHeight: 64,
     borderRadius: 999,
     borderWidth: 2,
     borderColor: '#9E2623',
     borderBottomWidth: 5,
     borderBottomColor: '#7D1D1B',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   settingsDeleteLabel: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
   webDeleteLink: {
+    flex: 1,
     minHeight: 64,
     borderWidth: 1,
     borderRadius: 14,
