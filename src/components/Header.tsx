@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { spacing, useTheme } from '@/theme';
 
-export function Header({ title, onBack, showBack = true }: { title: string; onBack?: () => void; showBack?: boolean }) {
+export function Header({ title, onBack, showBack = true, right }: { title: string; onBack?: () => void; showBack?: boolean; right?: ReactNode }) {
   const router = useRouter();
   const theme = useTheme();
   return (
@@ -19,6 +20,7 @@ export function Header({ title, onBack, showBack = true }: { title: string; onBa
       </Pressable>
       ) : null}
       <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>{title}</Text>
+      {right}
     </View>
   );
 }

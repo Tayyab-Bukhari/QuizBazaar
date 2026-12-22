@@ -114,8 +114,9 @@ function shuffleOptions(q: Question): Question {
 }
 
 export async function getCategories(): Promise<Category[]> {
+  // Categories are tiny, so always try the network first (a stale cache would hide newly added categories)
+  // and fall back to the cached copy when offline.
   const cached = await readCache<Category[]>(CATEGORIES_KEY);
-  if (cached && cached.length > 0) return cached;
 
   try {
     const snap = await withTimeout(getDocs(query(collection(db, 'categories'), where('active', '==', true))));
@@ -137,6 +138,7 @@ export async function getCategories(): Promise<Category[]> {
     await writeCache(CATEGORIES_KEY, categories);
     return categories;
   } catch (e) {
+    if (cached && cached.length > 0) return cached;
     throw new QuestionLoadError('Could not load categories', e);
   }
 }

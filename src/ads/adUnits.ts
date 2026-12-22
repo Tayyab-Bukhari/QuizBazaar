@@ -5,8 +5,7 @@ export type AdUnitKey =
   | 'banner'
   | 'interstitial'
   | 'rewarded'
-  | 'rewardedInterstitial'
-  | 'native';
+  | 'rewardedInterstitial';
 
 type PerPlatform = { android: string; ios: string };
 
@@ -23,7 +22,6 @@ const PRODUCTION: Record<AdUnitKey, PerPlatform> = {
   interstitial: { android: `${PUB}/1775356218`, ios: TestIds.INTERSTITIAL },
   rewarded: { android: `${PUB}/4157831186`, ios: TestIds.REWARDED },
   rewardedInterstitial: { android: `${PUB}/6707972904`, ios: TestIds.REWARDED_INTERSTITIAL },
-  native: { android: `${PUB}/7957621187`, ios: TestIds.NATIVE },
 };
 
 const TEST: Record<AdUnitKey, string> = {
@@ -31,7 +29,6 @@ const TEST: Record<AdUnitKey, string> = {
   interstitial: TestIds.INTERSTITIAL,
   rewarded: TestIds.REWARDED,
   rewardedInterstitial: TestIds.REWARDED_INTERSTITIAL,
-  native: TestIds.NATIVE,
 };
 
 export function getAdUnitId(key: AdUnitKey): string {

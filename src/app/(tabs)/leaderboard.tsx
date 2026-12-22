@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
-import { NativeAdCard } from '@/ads/NativeAdCard';
 import { useAuth } from '@/auth/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useProfile } from '@/auth/ProfileContext';
@@ -16,9 +15,8 @@ import { withAccountWrite } from '@/services/accountDeletionGuard';
 import { useNotifications } from '@/game/NotificationContext';
 import { radius, spacing, useTheme } from '@/theme';
 
-type Item = { kind: 'row'; rank: number; entry: BoardEntry } | { kind: 'ad'; key: string };
+type Item = { kind: 'row'; rank: number; entry: BoardEntry };
 const TAB_LABEL: Record<BoardKind, string> = { day: 'Daily', week: 'Weekly', all: 'All Time' };
-const AD_AFTER = 3; // ad after the 3rd listed player
 /** The top three stand on a podium; everyone after them is a vertical list. */
 const PODIUM_SIZE = 3;
 const MEDAL = { 1: '#F5B301', 2: '#B9C3CF', 3: '#D68A4A' } as const;
@@ -93,7 +91,6 @@ export default function Ranks() {
   const podium = data?.entries.slice(0, PODIUM_SIZE) ?? [];
   data?.entries.slice(PODIUM_SIZE).forEach((entry, i) => {
     items.push({ kind: 'row', rank: PODIUM_SIZE + i + 1, entry });
-    if (i + 1 === AD_AFTER) items.push({ kind: 'ad', key: 'native-ad' });
   });
   const meOutside = data?.me && data.me.rank > data.entries.length ? data.me : null;
 
@@ -121,7 +118,7 @@ export default function Ranks() {
       ) : (
         <FlatList
           data={items}
-          keyExtractor={(it) => (it.kind === 'ad' ? it.key : it.entry.uid)}
+          keyExtractor={(it) => it.entry.uid}
           contentContainerStyle={[styles.list, data?.entries.length === 0 && { flexGrow: 1 }]}
           refreshing={refreshing}
           onRefresh={onRefresh}
@@ -150,11 +147,7 @@ export default function Ranks() {
           }
           ListFooterComponent={meOutside ? <Row rank={meOutside.rank} entry={meOutside} me photo={profile.photo} pinned /> : undefined}
           renderItem={({ item }) =>
-            item.kind === 'ad' ? (
-              <NativeAdCard variant="row" />
-            ) : (
-              <Row rank={item.rank} entry={item.entry} me={item.entry.uid === uid} photo={item.entry.uid === uid ? profile.photo : null} />
-            )
+            <Row rank={item.rank} entry={item.entry} me={item.entry.uid === uid} photo={item.entry.uid === uid ? profile.photo : null} />
           }
         />
       )}
